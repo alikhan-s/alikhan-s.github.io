@@ -1,0 +1,280 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-display: "Mona Sans", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    font-stretch: 114%;
+    font-variation-settings: "wdth" 114;
+    text-wrap: balance;
+  }
+
+  button:not(:disabled),
+  a[href] {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid #0a0a0a;
+    outline-offset: 3px;
+  }
+
+  .dark :focus-visible {
+    outline-color: #f5f5f5;
+  }
+}
+
+/* Thin page scrollbar without arrow buttons, in the ink of the current theme.
+   Chromium and Safari use the ::-webkit-scrollbar rules; Chromium ignores them once the standard
+   scrollbar-* properties are set, so those go to Firefox only. */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background-color: rgb(10 10 10 / 0.28);
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(10 10 10 / 0.5);
+}
+
+.dark ::-webkit-scrollbar-thumb,
+.dark::-webkit-scrollbar-thumb {
+  background-color: rgb(245 245 245 / 0.26);
+}
+
+.dark ::-webkit-scrollbar-thumb:hover,
+.dark::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(245 245 245 / 0.5);
+}
+
+@supports (-moz-appearance: none) {
+  html {
+    scrollbar-width: thin;
+    scrollbar-color: rgb(10 10 10 / 0.28) transparent;
+  }
+
+  html.dark {
+    scrollbar-color: rgb(245 245 245 / 0.26) transparent;
+  }
+}
+
+/* Hide native pointer on desktop fine-pointer devices only when custom water-drop cursor is active */
+@media (pointer: fine) {
+  html.custom-cursor-active,
+  html.custom-cursor-active body,
+  html.custom-cursor-active a,
+  html.custom-cursor-active button,
+  html.custom-cursor-active input,
+  html.custom-cursor-active textarea {
+    cursor: none !important;
+  }
+}
+
+@layer components {
+  .font-wide-black {
+    font-family: "Mona Sans", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+    font-weight: 900;
+    font-stretch: 114%;
+    font-variation-settings: "wdth" 114, "wght" 900;
+  }
+
+  .font-fraunces-accent {
+    font-family: "Fraunces", Georgia, ui-serif, serif;
+    font-weight: 900;
+    font-stretch: 100%;
+    font-variation-settings: "SOFT" 28, "WONK" 1;
+  }
+
+  /* Outlined display words (discipline ribbon).
+     Variable fonts keep overlapping contours inside glyphs; a plain stroke traces them as broken lines.
+     Painting the stroke under a fill in the ribbon colour hides the inner overlaps and keeps only the outline
+     (the stroke is doubled because the fill covers its inner half). */
+  .text-outline {
+    color: #ece9e0;
+    -webkit-text-stroke: 2.4px #1f1f1f;
+    paint-order: stroke fill;
+  }
+
+  .dark .text-outline {
+    color: #0d0d11;
+    -webkit-text-stroke-color: #dfdfdf;
+  }
+
+  /* Hero scroll cue: a drop of light running down a hairline */
+  .scroll-cue-line {
+    animation: scroll-cue 1.8s cubic-bezier(0.76, 0, 0.24, 1) infinite;
+  }
+
+  .editorial-link {
+    position: relative;
+  }
+
+  .editorial-link::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    bottom: -2px;
+    width: 100%;
+    height: 1px;
+    background-color: currentColor;
+    transform: scaleX(0);
+    transform-origin: right center;
+    transition: transform 320ms cubic-bezier(0.76, 0, 0.24, 1);
+  }
+
+  .editorial-link:hover::after,
+  .editorial-link:focus-visible::after {
+    transform: scaleX(1);
+    transform-origin: left center;
+  }
+
+  /* Kinetic rolling-text button & link animation (vandanar.design / d-a-d.gr craft) */
+  .rolling-label {
+    display: inline-flex;
+    align-items: center;
+    overflow: hidden;
+    height: 1.25em;
+    line-height: 1.25em;
+    vertical-align: middle;
+  }
+
+  .rolling-track {
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    height: 1.25em;
+    line-height: 1.25em;
+  }
+
+  .rolling-line {
+    display: block;
+    height: 1.25em;
+    line-height: 1.25em;
+    white-space: nowrap;
+    transition:
+      transform 420ms cubic-bezier(0.76, 0, 0.24, 1),
+      opacity 320ms cubic-bezier(0.76, 0, 0.24, 1);
+    will-change: transform;
+  }
+
+  .rolling-clone {
+    position: absolute;
+    left: 0;
+    top: 100%;
+    width: 100%;
+    opacity: 0.92;
+  }
+
+  .group:hover .rolling-primary,
+  .group:focus-visible .rolling-primary {
+    transform: translate3d(0, -100%, 0);
+    opacity: 0;
+  }
+
+  .group:hover .rolling-clone,
+  .group:focus-visible .rolling-clone {
+    transform: translate3d(0, -100%, 0);
+    opacity: 1;
+  }
+
+  /* Companion kinetic icon roll inside living buttons */
+  .rolling-icon-slot {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    width: 1em;
+    height: 1em;
+  }
+
+  .rolling-icon-primary,
+  .rolling-icon-clone {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 400ms cubic-bezier(0.76, 0, 0.24, 1);
+  }
+
+  .rolling-icon-clone {
+    position: absolute;
+    inset: 0;
+    transform: translate3d(-110%, 110%, 0);
+  }
+
+  .group:hover .rolling-icon-primary,
+  .group:focus-visible .rolling-icon-primary {
+    transform: translate3d(110%, -110%, 0);
+  }
+
+  .group:hover .rolling-icon-clone,
+  .group:focus-visible .rolling-icon-clone {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes scroll-cue {
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(200%); }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .scroll-cue-line {
+    animation: none;
+  }
+
+  html {
+    scroll-behavior: auto;
+  }
+
+  .rolling-line,
+  .rolling-icon-primary,
+  .rolling-icon-clone {
+    transition: none !important;
+  }
+
+  .group:hover .rolling-primary,
+  .group:focus-visible .rolling-primary,
+  .group:hover .rolling-clone,
+  .group:focus-visible .rolling-clone,
+  .group:hover .rolling-icon-primary,
+  .group:focus-visible .rolling-icon-primary,
+  .group:hover .rolling-icon-clone,
+  .group:focus-visible .rolling-icon-clone {
+    transform: none !important;
+    opacity: 1 !important;
+  }
+
+  .rolling-clone,
+  .rolling-icon-clone {
+    display: none !important;
+  }
+}

@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>UX Wireframe: Contact — Alikhan Serik</title>
+    <link rel="stylesheet" href="./draft.css" />
+    <script src="./draft.js" defer></script>
+  </head>
+  <body>
+    <aside class="wf-bar" aria-label="Wireframe navigation">
+      <div class="container wf-bar__inner">
+        <div class="wf-bar__group">
+          <span class="wf-bar__label">UX Wireframe</span>
+          <nav class="wf-bar__pages" aria-label="Wireframe pages">
+            <a class="wf-bar__page" href="./draft.html">1. Home</a>
+            <a class="wf-bar__page" href="./draft-projects.html">2. Projects</a>
+            <a class="wf-bar__page" href="./draft-contact.html" aria-current="page">
+              3. Contact
+            </a>
+          </nav>
+        </div>
+        <label class="wf-toggle">
+          <input type="checkbox" id="ux-notes-toggle" checked />
+          <span>Показывать UX-заметки</span>
+        </label>
+      </div>
+    </aside>
+
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a class="site-brand" href="./draft.html">Alikhan Serik</a>
+
+        <button
+          id="nav-toggle"
+          class="nav-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="site-nav"
+        >
+          Menu
+        </button>
+
+        <nav id="site-nav" class="site-nav" aria-label="Main navigation">
+          <ul class="site-nav__list">
+            <li>
+              <a class="site-nav__link" href="./draft.html">Home</a>
+            </li>
+            <li>
+              <a class="site-nav__link" href="./draft-projects.html">Projects</a>
+            </li>
+            <li>
+              <a class="site-nav__link" href="./draft-contact.html" aria-current="page">
+                Contact
+              </a>
+            </li>
+          </ul>
+          <a class="btn btn--sm btn--primary" href="./draft-contact.html">Get in Touch</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="section">
+        <div class="container">
+          <p class="breadcrumb">
+            <a href="./draft.html">Home</a> / <span>Contact</span>
+          </p>
+
+          <h1>Contact</h1>
+          <p class="lead">
+            Astana, Kazakhstan (UTC+5) · Usually replies within 24h. Pick your inquiry type for
+            a quick message template or jump straight to a direct channel.
+          </p>
+
+          <aside class="ux-note">
+            <span class="ux-note__tag">UX · Почему без фейковой формы отправки</span>
+            На статическом GitHub Pages обычная форма без бэкенда либо не работает, либо требует
+            сторонних сервисов. Вместо лишнего барьера ставим <strong>переключатель цели
+            обращения (Intent Switcher)</strong> + готовый шаблон письма + прямые каналы в 1 клик
+            (Telegram, Email с копированием и <code>mailto:</code>, LinkedIn, GitHub).
+          </aside>
+
+          <div class="contact-grid">
+            <div>
+              <h2>1. Choose Inquiry Type</h2>
+              <p id="project-context-banner" class="slot-tag" hidden style="margin-bottom: 0.75rem;"></p>
+
+              <div class="intent-tabs" role="tablist" aria-label="Contact inquiry type">
+                <button
+                  type="button"
+                  role="tab"
+                  class="intent-tab"
+                  data-intent="hiring"
+                  aria-selected="true"
+                >
+                  Hiring / Full-Time Role
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  class="intent-tab"
+                  data-intent="consulting"
+                  aria-selected="false"
+                >
+                  Project / Consulting
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  class="intent-tab"
+                  data-intent="general"
+                  aria-selected="false"
+                >
+                  General / Networking
+                </button>
+              </div>
+
+              <div class="panel-box" role="tabpanel">
+                <p id="intent-intro" style="margin-top: 0;"></p>
+
+                <h3>Helpful details to include:</h3>
+                <ul id="intent-checklist" class="checklist"></ul>
+
+                <h3>Quick Starter Message:</h3>
+                <pre id="template-preview" class="template-box"></pre>
+
+                <div class="hero-actions" style="margin-bottom: 0;">
+                  <a id="mailto-intent-btn" class="btn btn--primary" href="mailto:serikalikhan870@gmail.com">
+                    Open Pre-filled Email →
+                  </a>
+                  <button type="button" id="copy-template-btn" class="btn btn--subtle">
+                    Copy Message Template
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div id="channels">
+              <h2>2. Direct Channels</h2>
+              <div class="channels-list">
+                <div class="channel-row">
+                  <div>
+                    <div class="channel-row__name">Telegram (Fastest)</div>
+                    <div class="channel-row__value">[Slot: add @telegram_handle before UI]</div>
+                  </div>
+                  <div class="channel-row__actions">
+                    <span class="slot-tag">[Replace Link]</span>
+                  </div>
+                </div>
+
+                <div class="channel-row">
+                  <div>
+                    <div class="channel-row__name">Email</div>
+                    <div class="channel-row__value">serikalikhan870@gmail.com</div>
+                  </div>
+                  <div class="channel-row__actions">
+                    <a class="btn btn--sm btn--primary" href="mailto:serikalikhan870@gmail.com">
+                      Open Mail
+                    </a>
+                    <button
+                      type="button"
+                      class="btn btn--sm btn--subtle"
+                      data-copy-email="serikalikhan870@gmail.com"
+                    >
+                      Copy Email
+                    </button>
+                  </div>
+                </div>
+
+                <div class="channel-row">
+                  <div>
+                    <div class="channel-row__name">LinkedIn</div>
+                    <div class="channel-row__value">linkedin.com/in/alikhan-serik-a32531376</div>
+                  </div>
+                  <div class="channel-row__actions">
+                    <a
+                      class="btn btn--sm"
+                      href="https://www.linkedin.com/in/alikhan-serik-a32531376"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      Open Profile ↗
+                    </a>
+                  </div>
+                </div>
+
+                <div class="channel-row">
+                  <div>
+                    <div class="channel-row__name">GitHub</div>
+                    <div class="channel-row__value">github.com/alikhan-s</div>
+                  </div>
+                  <div class="channel-row__actions">
+                    <a
+                      class="btn btn--sm"
+                      href="https://github.com/alikhan-s"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      View Repos ↗
+                    </a>
+                  </div>
+                </div>
+              </div>
+
+              <div class="availability-box">
+                <h3 style="margin-bottom: 0.6rem;">Availability &amp; Preferences</h3>
+                <dl>
+                  <dt>Location</dt>
+                  <dd>Astana, Kazakhstan (UTC+5)</dd>
+                  <dt>Work Format</dt>
+                  <dd>[Draft Slot: Full-time Remote / Hybrid / Astana]</dd>
+                  <dt>Consulting</dt>
+                  <dd>[Draft Slot: Select backend, API &amp; automation projects]</dd>
+                  <dt>Languages</dt>
+                  <dd>English, Russian</dd>
+                </dl>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <div>
+          <strong>Alikhan Serik</strong> · Astana, Kazakhstan (UTC+5)
+        </div>
+        <div class="site-footer__links">
+          <a href="./draft.html">Home</a>
+          <a href="./draft-projects.html">Projects</a>
+          <a href="./draft-contact.html">Contact</a>
+          <a href="https://github.com/alikhan-s" target="_blank" rel="noopener noreferrer">
+            GitHub ↗
+          </a>
+          <a
+            href="https://www.linkedin.com/in/alikhan-serik-a32531376"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            LinkedIn ↗
+          </a>
+          <a href="./draft-contact.html#channels">Telegram [Slot]</a>
+          <a href="mailto:serikalikhan870@gmail.com">Email</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

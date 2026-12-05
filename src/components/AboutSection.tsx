@@ -1,0 +1,241 @@
+import { useState } from 'react';
+import type { CapabilityPillar, Certificate, ExperienceItem, PortfolioProfile } from '../shared/portfolioData';
+import { SmokeReveal, SmokeText } from './SmokeReveal';
+
+interface AboutSectionProps {
+  capabilities: CapabilityPillar[];
+  profile: PortfolioProfile;
+  experience: ExperienceItem[];
+  motionEnabled: boolean;
+}
+
+/** Plus that turns into a cross while its row is open. */
+function ToggleIcon({ open }: { open: boolean }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+      className="ml-auto h-7 w-7 shrink-0 self-center"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      style={{
+        transform: open ? 'rotate(45deg)' : 'rotate(0deg)',
+        transition: 'transform 520ms cubic-bezier(0.34, 1.56, 0.64, 1)',
+      }}
+    >
+      <path d="M12 4v16M4 12h16" />
+    </svg>
+  );
+}
+
+/** A discipline as one oversized line; a click floods it with ink and opens the detail. Only one row is open at a time. */
+function CapabilityRow({ pillar, open, onToggle }: { pillar: CapabilityPillar; open: boolean; onToggle: () => void }) {
+  const panelId = `capability-${pillar.index}`;
+
+  return (
+    <article className="relative overflow-hidden border-t border-[#111111]/10 last:border-b dark:border-[#F2F0EA]/10">
+      <span
+        aria-hidden="true"
+        className={`absolute inset-0 origin-left bg-[#111111] transition-transform duration-700 ease-[cubic-bezier(0.76,0,0.24,1)] dark:bg-[#F2F0EA] ${
+          open ? 'scale-x-100' : 'scale-x-0'
+        }`}
+      />
+      <div
+        className={`relative transition-colors duration-500 ${
+          open ? 'text-[#F4F2EC] dark:text-[#09090B]' : 'text-[#0A0A0A] dark:text-[#F5F5F5]'
+        }`}
+      >
+        <button
+          type="button"
+          aria-expanded={open}
+          aria-controls={panelId}
+          onClick={onToggle}
+          className="flex w-full items-baseline gap-5 px-1 py-7 text-left sm:gap-8 sm:px-4 sm:py-9"
+        >
+          <span className="font-mono text-xs tabular-nums opacity-60">{pillar.index}</span>
+          <span className={`font-wide-black text-3xl font-black tracking-[-0.03em] transition-[font-style] sm:text-5xl lg:text-6xl ${open ? 'italic' : ''}`}>
+            {pillar.title}
+          </span>
+          {pillar.next && (
+            <span className="shrink-0 self-center rounded-full border border-current/40 px-2.5 py-0.5 font-mono text-[11px] uppercase tracking-[0.15em]">
+              Next
+            </span>
+          )}
+          <ToggleIcon open={open} />
+        </button>
+
+        <div
+          id={panelId}
+          className={`grid transition-[grid-template-rows,opacity,filter] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+            open ? 'grid-rows-[1fr] opacity-100 blur-0' : 'grid-rows-[0fr] opacity-0 blur-sm'
+          }`}
+        >
+          <div className="overflow-hidden">
+            <div className="grid grid-cols-1 gap-6 px-1 pb-10 sm:px-4 lg:grid-cols-12 lg:gap-10">
+              <p className="text-[15px] leading-relaxed opacity-85 lg:col-span-5">{pillar.summary}</p>
+              <ul className="flex flex-wrap content-start gap-2 lg:col-span-4">
+                {pillar.technologies.map((tech) => (
+                  <li key={tech} className="rounded-full border border-current/25 px-3 py-1 font-mono text-[11px]">
+                    {tech}
+                  </li>
+                ))}
+              </ul>
+              <p className="text-xs leading-relaxed opacity-75 lg:col-span-3">{pillar.proofPoint}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export function AboutSection({ capabilities, profile, experience, motionEnabled }: AboutSectionProps) {
+  const [openIndex, setOpenIndex] = useState<string | null>(null);
+
+  return (
+    <section
+      id="about"
+      aria-labelledby="about-heading"
+      className="relative z-10 scroll-mt-0 border-b border-[#0A0A0A]/10 bg-[#FBFBFB]/86 py-24 dark:border-[#F5F5F5]/10 dark:bg-[#050505]/86 sm:py-28 lg:py-32"
+    >
+      <div className="mx-auto max-w-[1200px] px-6 lg:px-8">
+        {/* Manifesto read word by word as you scroll */}
+        <p className="font-mono text-xs uppercase tracking-[0.2em] text-[#575754] dark:text-[#9C9B95]">About</p>
+        <SmokeText
+          as="h2"
+          id="about-heading"
+          motionEnabled={motionEnabled}
+          offset={['start 0.95', 'start 0.4']}
+          text={profile.manifesto}
+          className="mt-5 max-w-5xl text-[clamp(1.75rem,3.6vw,3.25rem)] font-semibold leading-[1.15] tracking-[-0.02em] text-[#0A0A0A] dark:text-[#F5F5F5]"
+        />
+
+        {/* Proof in numbers */}
+        <div className="mt-16 grid grid-cols-2 gap-x-6 gap-y-10 border-t border-[#111111]/10 pt-10 dark:border-[#F2F0EA]/10 lg:grid-cols-3">
+          {profile.heroMetrics.map((metric) => (
+            <SmokeReveal key={metric.label} motionEnabled={motionEnabled}>
+              <p className="font-mono text-3xl font-medium tracking-tight tabular-nums text-[#111111] dark:text-[#F2F0EA] sm:text-4xl">
+                {metric.value}
+              </p>
+              <p className="mt-2 text-xs font-semibold text-[#111111] dark:text-[#F2F0EA]">{metric.label}</p>
+              <p className="mt-1 text-xs leading-relaxed text-[#575754] dark:text-[#9C9B95]">{metric.context}</p>
+            </SmokeReveal>
+          ))}
+        </div>
+
+        {/* Disciplines */}
+        <div className="mt-24">
+          <SmokeText
+            as="h3"
+            motionEnabled={motionEnabled}
+            className="font-wide-black text-2xl font-black tracking-tight text-[#0A0A0A] dark:text-[#F5F5F5] sm:text-3xl"
+            text={[{ text: 'Two disciplines today, one' }, { text: 'next.', className: 'italic' }]}
+          />
+          <div className="mt-8">
+            {capabilities.map((pillar) => (
+              <CapabilityRow
+                key={pillar.index}
+                pillar={pillar}
+                open={openIndex === pillar.index}
+                onToggle={() => setOpenIndex((current) => (current === pillar.index ? null : pillar.index))}
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* Profile and career, no portrait */}
+        <div className="mt-28 grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-14">
+          <div className="lg:col-span-5">
+            <SmokeText
+              as="h3"
+              motionEnabled={motionEnabled}
+              className="font-wide-black text-3xl font-black tracking-tight text-[#0A0A0A] dark:text-[#F5F5F5] sm:text-5xl"
+              text={[{ text: 'Built for calm' }, { text: 'clarity', className: 'italic' }, { text: 'under load.' }]}
+            />
+            <SmokeReveal motionEnabled={motionEnabled}>
+              <p className="mt-5 font-mono text-xs text-[#575754] dark:text-[#9C9B95]">{profile.location}</p>
+            </SmokeReveal>
+          </div>
+
+          <div className="space-y-5 text-[15px] leading-relaxed text-[#454542] dark:text-[#B5B4AE] lg:col-span-7">
+            <SmokeReveal motionEnabled={motionEnabled}>
+              <p>{profile.bioPrimary}</p>
+            </SmokeReveal>
+            <SmokeReveal motionEnabled={motionEnabled}>
+              <p>{profile.bioSecondary}</p>
+            </SmokeReveal>
+          </div>
+        </div>
+
+        <div className="mt-20">
+          <SmokeText
+            as="h3"
+            text="Experience"
+            motionEnabled={motionEnabled}
+            className="font-wide-black text-xl font-black text-[#0A0A0A] dark:text-[#F5F5F5]"
+          />
+          <ol className="mt-6 border-t border-[#111111]/10 dark:border-[#F2F0EA]/10">
+            {experience.map((item) => (
+              <li key={`${item.period}-${item.organization}`} className="border-b border-[#111111]/10 dark:border-[#F2F0EA]/10">
+                <SmokeReveal motionEnabled={motionEnabled} className="grid grid-cols-1 gap-3 py-8 sm:grid-cols-12 sm:gap-6">
+                  <span className="font-mono text-sm tabular-nums text-[#575754] dark:text-[#9C9B95] sm:col-span-3">{item.period}</span>
+                  <div className="sm:col-span-4">
+                    <p className="font-wide-black text-lg font-black leading-snug text-[#0A0A0A] dark:text-[#F5F5F5]">{item.role}</p>
+                    <p className="mt-1 text-xs text-[#575754] dark:text-[#9C9B95]">
+                      {item.organization}, {item.location}
+                    </p>
+                  </div>
+                  <p className="text-sm leading-relaxed text-[#4A4A47] dark:text-[#A9A8A3] sm:col-span-5">{item.impact}</p>
+                </SmokeReveal>
+              </li>
+            ))}
+          </ol>
+          {profile.education && (
+            <SmokeReveal motionEnabled={motionEnabled} className="grid grid-cols-1 gap-3 border-b border-[#111111]/10 py-8 dark:border-[#F2F0EA]/10 sm:grid-cols-12 sm:gap-6">
+              <span className="font-mono text-sm tabular-nums text-[#575754] dark:text-[#9C9B95] sm:col-span-3">Class of {profile.education.year}</span>
+              <div className="sm:col-span-9">
+                <p className="font-wide-black text-lg font-black leading-snug text-[#0A0A0A] dark:text-[#F5F5F5]">{profile.education.institution}</p>
+                <p className="mt-1 text-xs text-[#575754] dark:text-[#9C9B95]">{profile.education.degree}</p>
+              </div>
+            </SmokeReveal>
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function CertificatesSection({ certificates, motionEnabled }: { certificates: Certificate[]; motionEnabled: boolean }) {
+  return (
+    <section
+      id="certificates"
+      aria-labelledby="certificates-heading"
+      className="relative z-10 border-b border-[#0A0A0A]/10 bg-[#FBFBFB]/86 py-24 dark:border-[#F5F5F5]/10 dark:bg-[#050505]/86 sm:py-28"
+    >
+      <div className="mx-auto max-w-[1200px] px-6 lg:px-8">
+        <div className="flex items-baseline justify-between gap-6 border-b border-[#0A0A0A]/10 pb-6 dark:border-[#F5F5F5]/10">
+        <SmokeText
+          as="h2"
+          id="certificates-heading"
+          text="Certificates"
+          motionEnabled={motionEnabled}
+          className="font-wide-black text-4xl font-black tracking-tight text-[#0A0A0A] dark:text-[#F5F5F5] sm:text-6xl"
+        />
+          <span className="font-mono text-sm tabular-nums text-[#575754] dark:text-[#9C9B95]">{String(certificates.length).padStart(2, '0')}</span>
+        </div>
+        <ol>
+          {certificates.map((cert) => (
+            <li key={cert.title} className="border-b border-[#0A0A0A]/10 dark:border-[#F5F5F5]/10">
+              <SmokeReveal motionEnabled={motionEnabled} className="flex items-baseline gap-6 py-5 sm:gap-10">
+                <span className="w-12 shrink-0 font-mono text-sm tabular-nums text-[#575754] dark:text-[#9C9B95]">{cert.year}</span>
+                <span className="font-wide-black text-xl font-black tracking-[-0.02em] text-[#0A0A0A] dark:text-[#F5F5F5] sm:text-3xl">{cert.title}</span>
+              </SmokeReveal>
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+  );
+}

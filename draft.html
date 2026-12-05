@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>UX Wireframe: Home — Alikhan Serik</title>
+    <link rel="stylesheet" href="./draft.css" />
+    <script src="./draft.js" defer></script>
+  </head>
+  <body>
+    <aside class="wf-bar" aria-label="Wireframe navigation">
+      <div class="container wf-bar__inner">
+        <div class="wf-bar__group">
+          <span class="wf-bar__label">UX Wireframe</span>
+          <nav class="wf-bar__pages" aria-label="Wireframe pages">
+            <a class="wf-bar__page" href="./draft.html" aria-current="page">1. Home</a>
+            <a class="wf-bar__page" href="./draft-projects.html">2. Projects</a>
+            <a class="wf-bar__page" href="./draft-contact.html">3. Contact</a>
+          </nav>
+        </div>
+        <label class="wf-toggle">
+          <input type="checkbox" id="ux-notes-toggle" checked />
+          <span>Показывать UX-заметки</span>
+        </label>
+      </div>
+    </aside>
+
+    <header class="site-header">
+      <div class="container site-header__inner">
+        <a class="site-brand" href="./draft.html">Alikhan Serik</a>
+
+        <button
+          id="nav-toggle"
+          class="nav-toggle"
+          type="button"
+          aria-expanded="false"
+          aria-controls="site-nav"
+        >
+          Menu
+        </button>
+
+        <nav id="site-nav" class="site-nav" aria-label="Main navigation">
+          <ul class="site-nav__list">
+            <li>
+              <a class="site-nav__link" href="./draft.html" aria-current="page">Home</a>
+            </li>
+            <li>
+              <a class="site-nav__link" href="./draft-projects.html">Projects</a>
+            </li>
+            <li>
+              <a class="site-nav__link" href="./draft-contact.html">Contact</a>
+            </li>
+          </ul>
+          <a class="btn btn--sm btn--primary" href="./draft-contact.html">Get in Touch</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section id="hero" class="section">
+        <div class="container">
+          <aside class="ux-note">
+            <span class="ux-note__tag">UX · Первый экран (правило 5 секунд)</span>
+            Посетитель (рекрутер, заказчик или коллега-разработчик) должен сразу понять:
+            кто ты, какую пользу приносишь, где посмотреть проекты и как с тобой связаться.
+            Два чётких CTA («Смотреть ключевые проекты» и «Связаться») плюс строка быстрых
+            ссылок личного хаба (GitHub, LinkedIn, Telegram, Copy Email) без перегруза.
+          </aside>
+
+          <div class="hero-grid">
+            <div>
+              <p class="section-kicker">
+                <span class="slot-tag">[Draft Status] Open to Backend / Software roles &amp; select projects</span>
+              </p>
+
+              <h1>Alikhan Serik</h1>
+
+              <p class="lead">
+                [Draft Positioning] Backend &amp; Software Engineer building reliable APIs,
+                scalable data systems, and practical engineering tools.
+              </p>
+
+              <div class="hero-actions">
+                <a class="btn btn--primary" href="#selected-projects">
+                  View Selected Projects ↓
+                </a>
+                <a class="btn" href="./draft-contact.html">Contact Me →</a>
+              </div>
+
+              <div class="hub-links" aria-label="Personal engineering hub quick links">
+                <span class="hub-links__title">Hub:</span>
+                <a href="https://github.com/alikhan-s" target="_blank" rel="noopener noreferrer">
+                  GitHub ↗
+                </a>
+                <a
+                  href="https://www.linkedin.com/in/alikhan-serik-a32531376"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  LinkedIn ↗
+                </a>
+                <a href="./draft-contact.html#channels">
+                  Telegram [Slot]
+                </a>
+                <button
+                  type="button"
+                  class="btn btn--sm btn--subtle"
+                  data-copy-email="serikalikhan870@gmail.com"
+                >
+                  Copy Email
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <div class="wf-placeholder wf-placeholder--avatar">
+                [Visual / Portrait / System Diagram Slot — optional in UI]
+                <br />
+                (Optional: keep compact so Hero CTAs stay above the fold)
+              </div>
+              <aside class="ux-note" style="margin-top: 0.75rem; margin-bottom: 0;">
+                <span class="ux-note__tag">UX · Слот визуала</span>
+                На этапе UI решим, нужно ли здесь фото (как было раньше) или лаконичный
+                технический блок / отсутствие картинки. Главное — не вытеснять кнопки на мобильных.
+              </aside>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="selected-projects" class="section">
+        <div class="container">
+          <aside class="ux-note">
+            <span class="ux-note__tag">UX · Ключевые проекты (2–3 кейса)</span>
+            Сразу после Hero даём доказательство навыков, а не «стену логотипов». На главной
+            показываем только 2–3 самых сильных проекта: превью + суть задачи + стек + переход
+            в детальный разбор (Case Study) на отдельной странице <code>Projects</code>.
+          </aside>
+
+          <div class="section-header">
+            <div>
+              <p class="section-kicker">01 / Proof of Work</p>
+              <h2>Selected Projects</h2>
+            </div>
+            <a href="./draft-projects.html">All projects (4) →</a>
+          </div>
+
+          <div class="projects-grid">
+            <article class="project-card">
+              <div class="wf-placeholder wf-placeholder--ratio">
+                [16:9 Preview / Architecture Diagram Slot]
+              </div>
+              <div class="project-card__meta">
+                <span>Backend</span>
+                <span>GitHub Repo</span>
+              </div>
+              <h3>Cinema Ticket Booking Backend</h3>
+              <p class="project-card__summary">
+                RESTful booking API managing theaters, movie catalogs, screening schedules,
+                and user reservations with relational persistence and Swagger docs.
+              </p>
+              <ul class="tag-list" aria-label="Tech stack">
+                <li class="tag">Java</li>
+                <li class="tag">Spring Boot</li>
+                <li class="tag">JPA / Hibernate</li>
+                <li class="tag">PostgreSQL</li>
+              </ul>
+              <div class="project-card__footer">
+                <a class="btn btn--sm btn--primary" href="./draft-projects.html#cinema-booking">
+                  Read Case Study →
+                </a>
+                <a
+                  href="https://github.com/alikhan-s/cinematicketbooking-dao"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  GitHub ↗
+                </a>
+              </div>
+            </article>
+
+            <article class="project-card">
+              <div class="wf-placeholder wf-placeholder--ratio">
+                [16:9 Preview / Architecture Diagram Slot]
+              </div>
+              <div class="project-card__meta">
+                <span>Backend</span>
+                <span>[Year Slot]</span>
+              </div>
+              <h3>[Key Project Slot #2 — Core Backend / API]</h3>
+              <p class="project-card__summary">
+                [Draft Summary: 1–2 lines describing the real technical problem solved and
+                architecture outcome for recruiters or clients.]
+              </p>
+              <ul class="tag-list" aria-label="Tech stack">
+                <li class="tag tag--slot">Java / Python</li>
+                <li class="tag tag--slot">REST / Async</li>
+                <li class="tag tag--slot">SQL / Cache</li>
+              </ul>
+              <div class="project-card__footer">
+                <a class="btn btn--sm btn--primary" href="./draft-projects.html#project-slot-2">
+                  Read Case Study →
+                </a>
+                <a href="https://github.com/alikhan-s" target="_blank" rel="noopener noreferrer">
+                  GitHub ↗
+                </a>
+              </div>
+            </article>
+
+            <article class="project-card">
+              <div class="wf-placeholder wf-placeholder--ratio">
+                [16:9 Preview / Workflow Diagram Slot]
+              </div>
+              <div class="project-card__meta">
+                <span>AI &amp; Tools</span>
+                <span>[Year Slot]</span>
+              </div>
+              <h3>[Key Project Slot #3 — AI / Automation Tool]</h3>
+              <p class="project-card__summary">
+                [Draft Summary: e.g., an applied ML classifier, RAG/LLM helper, or CLI utility
+                showing versatility beyond standard CRUD.]
+              </p>
+              <ul class="tag-list" aria-label="Tech stack">
+                <li class="tag tag--slot">Python</li>
+                <li class="tag tag--slot">FastAPI / CLI</li>
+                <li class="tag tag--slot">LLM / ML</li>
+              </ul>
+              <div class="project-card__footer">
+                <a class="btn btn--sm btn--primary" href="./draft-projects.html#project-slot-3">
+                  Read Case Study →
+                </a>
+                <a href="https://github.com/alikhan-s" target="_blank" rel="noopener noreferrer">
+                  GitHub ↗
+                </a>
+              </div>
+            </article>
+          </div>
+
+          <p class="section-foot-link">
+            <a class="btn btn--subtle" href="./draft-projects.html">
+              View full project archive &amp; category filters →
+            </a>
+          </p>
+        </div>
+      </section>
+
+      <section id="experience" class="section">
+        <div class="container">
+          <aside class="ux-note">
+            <span class="ux-note__tag">UX · Опыт и Стек (2 колонки)</span>
+            Двухколоночная пара позволяет рекрутеру и клиенту быстро сопоставить:
+            «где и что ты делал» (слева) и «какими инструментами владеешь» (справа).
+            Стек сгруппирован по инженерным областям, а не в виде хаотичной сетки иконок.
+          </aside>
+
+          <div class="section-header">
+            <div>
+              <p class="section-kicker">02 / Background</p>
+              <h2>Experience &amp; Core Stack</h2>
+            </div>
+            <span class="slot-tag">[Optional Slot: Download CV (PDF)]</span>
+          </div>
+
+          <div class="split-grid">
+            <div>
+              <h3>Experience Timeline</h3>
+              <div class="timeline">
+                <article class="timeline-item">
+                  <div class="timeline-item__period">[Period Slot — e.g. 2025 — Present]</div>
+                  <h4 class="timeline-item__role">[Role Title Slot — e.g. Backend Developer]</h4>
+                  <p class="timeline-item__org">[Company / Freelance / Independent Hub]</p>
+                  <ul class="timeline-item__bullets">
+                    <li>[Impact bullet #1: what system/API you designed or maintained]</li>
+                    <li>[Impact bullet #2: reliability, performance, or delivery result]</li>
+                  </ul>
+                </article>
+
+                <article class="timeline-item">
+                  <div class="timeline-item__period">[Period Slot — e.g. 2023 — 2025]</div>
+                  <h4 class="timeline-item__role">[Role / Education / Training Slot]</h4>
+                  <p class="timeline-item__org">[Organization / University / Program]</p>
+                  <ul class="timeline-item__bullets">
+                    <li>[Key achievement or backend foundation built here]</li>
+                    <li>[Team collaboration, code reviews, or production deployment]</li>
+                  </ul>
+                </article>
+              </div>
+            </div>
+
+            <div>
+              <h3>Core Stack (by Domain)</h3>
+              <div class="stack-groups">
+                <div class="stack-group">
+                  <h4 class="stack-group__title">Backend &amp; APIs</h4>
+                  <ul class="tag-list">
+                    <li class="tag">Java</li>
+                    <li class="tag">Spring Boot</li>
+                    <li class="tag">Python</li>
+                    <li class="tag">REST / OpenAPI</li>
+                    <li class="tag">JUnit 5</li>
+                    <li class="tag">Maven</li>
+                  </ul>
+                </div>
+
+                <div class="stack-group">
+                  <h4 class="stack-group__title">Data &amp; Persistence</h4>
+                  <ul class="tag-list">
+                    <li class="tag">PostgreSQL</li>
+                    <li class="tag">SQL</li>
+                    <li class="tag">JPA / Hibernate</li>
+                    <li class="tag tag--slot">[Redis / Kafka Slot]</li>
+                  </ul>
+                </div>
+
+                <div class="stack-group">
+                  <h4 class="stack-group__title">Engineering &amp; Hub Tools</h4>
+                  <ul class="tag-list">
+                    <li class="tag">Git</li>
+                    <li class="tag tag--slot">[Docker Slot]</li>
+                    <li class="tag tag--slot">[Linux / CI Slot]</li>
+                    <li class="tag tag--slot">[AI / LLM Workflows Slot]</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="next-step" class="section">
+        <div class="container">
+          <aside class="ux-note">
+            <span class="ux-note__tag">UX · Выход на целевое действие</span>
+            Страница никогда не заканчивается «тупиком». После оценки проектов и стека даём
+            прямой мостик на страницу контактов (с выбором сценария: найм или заказ) и в быстрые каналы.
+          </aside>
+
+          <div class="cta-box">
+            <p class="section-kicker">03 / Next Step</p>
+            <h2>Interested in working together?</h2>
+            <p>
+              Whether you are hiring for a backend/software engineering team or need help
+              scoping a technical build, reach out directly through your preferred channel.
+            </p>
+            <div class="hero-actions" style="margin-bottom: 0;">
+              <a class="btn btn--primary" href="./draft-contact.html">Open Contact Page →</a>
+              <a
+                class="btn"
+                href="https://www.linkedin.com/in/alikhan-serik-a32531376"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                LinkedIn ↗
+              </a>
+              <a class="btn" href="./draft-contact.html#channels">Telegram [Slot]</a>
+              <button
+                type="button"
+                class="btn btn--subtle"
+                data-copy-email="serikalikhan870@gmail.com"
+              >
+                Copy Email
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container site-footer__inner">
+        <div>
+          <strong>Alikhan Serik</strong> · Astana, Kazakhstan (UTC+5)
+        </div>
+        <div class="site-footer__links">
+          <a href="./draft.html">Home</a>
+          <a href="./draft-projects.html">Projects</a>
+          <a href="./draft-contact.html">Contact</a>
+          <a href="https://github.com/alikhan-s" target="_blank" rel="noopener noreferrer">
+            GitHub ↗
+          </a>
+          <a
+            href="https://www.linkedin.com/in/alikhan-serik-a32531376"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            LinkedIn ↗
+          </a>
+          <a href="./draft-contact.html#channels">Telegram [Slot]</a>
+          <a href="mailto:serikalikhan870@gmail.com">Email</a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

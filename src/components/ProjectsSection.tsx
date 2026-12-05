@@ -1,0 +1,183 @@
+import { ArrowUpRight } from 'lucide-react';
+import { motion, useMotionTemplate, useScroll, useTransform } from 'motion/react';
+import { useRef, useState } from 'react';
+import type { PortfolioProject } from '../shared/portfolioData';
+import { RepoBadges } from './RepoBadges';
+import { RollingText } from './RollingText';
+import { holdRange, SmokeReveal, SmokeText, useBlurFilter } from './SmokeReveal';
+
+interface ProjectsSectionProps {
+  projects: PortfolioProject[];
+  motionEnabled: boolean;
+  onSelectCaseStudy: (project: PortfolioProject) => void;
+}
+
+/** Typographic cover for projects without a screenshot: title, stack and category on an ink field. */
+export function ProjectCover({ project }: { project: PortfolioProject }) {
+  return (
+    <div className="relative flex h-full w-full flex-col justify-between overflow-hidden bg-[#111111] p-6 text-[#F2F0EA] dark:bg-[#F2F0EA] dark:text-[#111111] sm:p-8">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 opacity-[0.07] [background-image:linear-gradient(currentColor_1px,transparent_1px),linear-gradient(90deg,currentColor_1px,transparent_1px)] [background-size:32px_32px]"
+      />
+      <div className="relative flex items-center justify-between font-mono text-xs opacity-70">
+        <span>{project.category}</span>
+        <span>{project.repositoryUrl ? project.year : `${project.year}, private`}</span>
+      </div>
+      <div className="relative">
+        <p className="font-wide-black text-4xl font-black leading-[0.95] tracking-[-0.03em] sm:text-5xl">{project.title}</p>
+        <p className="mt-4 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] opacity-70">
+          {project.stack.map((tech) => (
+            <span key={tech}>{tech}</span>
+          ))}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+interface ProjectRevealProps {
+  project: PortfolioProject;
+  index: number;
+  total: number;
+  motionEnabled: boolean;
+  onOpen: () => void;
+}
+
+/** One project: the frame opens out of a smaller window and the copy condenses from smoke, following scroll both ways. */
+function ProjectReveal({ project, index, total, motionEnabled, onOpen }: ProjectRevealProps) {
+  const ref = useRef<HTMLElement | null>(null);
+  const [imageFailed, setImageFailed] = useState(false);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 0.95', 'start 0.3'] });
+  const inset = useTransform(scrollYProgress, [0, 1], [14, 0]);
+  const blur = useTransform(scrollYProgress, ...holdRange([0, 0.7], [10, 0]));
+  const opacity = useTransform(scrollYProgress, ...holdRange([0, 0.5], [0.15, 1]));
+  const clipPath = useMotionTemplate`inset(${inset}% ${inset}% ${inset}% ${inset}% round 12px)`;
+  const filter = useBlurFilter(blur);
+  const imageScale = useTransform(scrollYProgress, [0, 1], [1.2, 1]);
+  const flip = index % 2 === 1;
+  const number = `${String(index + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
+
+  return (
+    <article ref={ref} className="grid grid-cols-1 items-center gap-8 py-14 lg:grid-cols-12 lg:gap-14 lg:py-24">
+      <motion.button
+        type="button"
+        onClick={onOpen}
+        aria-label={`Inspect ${project.title} case study`}
+        style={motionEnabled ? { clipPath, filter, opacity } : undefined}
+        className={`group relative block aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#E9E6DD] text-left will-change-[clip-path] dark:bg-[#141418] lg:col-span-7 ${
+          flip ? 'lg:order-2' : ''
+        }`}
+      >
+        <motion.div style={motionEnabled ? { scale: imageScale } : undefined} className="h-full w-full">
+          {project.imageUrl && !imageFailed ? (
+            <img
+              src={project.imageUrl}
+              alt={project.imageAlt}
+              referrerPolicy="no-referrer"
+              onError={() => setImageFailed(true)}
+              className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+            />
+          ) : (
+            <ProjectCover project={project} />
+          )}
+        </motion.div>
+        <span className="pointer-events-none absolute bottom-4 right-4 inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-black opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
+          <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+        </span>
+      </motion.button>
+
+      <div className={`lg:col-span-5 ${flip ? 'lg:order-1' : ''}`}>
+        <SmokeReveal motionEnabled={motionEnabled}>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 font-mono text-xs tabular-nums text-[#575754] dark:text-[#9C9B95]">
+            <span>{number}</span>
+            <span>{project.category}</span>
+            <span>{project.year}</span>
+            <RepoBadges project={project} />
+          </div>
+        </SmokeReveal>
+
+        <SmokeText
+          as="h3"
+          text={project.title}
+          motionEnabled={motionEnabled}
+          className="mt-4 font-wide-black text-4xl font-black tracking-[-0.03em] text-[#0A0A0A] dark:text-[#F5F5F5] sm:text-5xl"
+        />
+
+        <SmokeReveal motionEnabled={motionEnabled}>
+          <p className="mt-2 text-base font-medium text-[#3F3F3C] dark:text-[#C5C4BE]">{project.subtitle}</p>
+          <p className="mt-5 text-[15px] leading-relaxed text-[#4A4A47] dark:text-[#A9A8A3]">{project.summary}</p>
+        </SmokeReveal>
+
+        {project.metrics.length > 0 && (
+        <SmokeReveal motionEnabled={motionEnabled}>
+          <div className="mt-7 grid grid-cols-3 gap-4 border-t border-[#111111]/10 pt-5 dark:border-[#F2F0EA]/10">
+            {project.metrics.map((metric) => (
+              <div key={metric.label}>
+                <p className="font-mono text-lg font-medium tabular-nums text-[#111111] dark:text-[#F2F0EA]">{metric.value}</p>
+                <p className="mt-0.5 text-xs text-[#575754] dark:text-[#9C9B95]">{metric.label}</p>
+              </div>
+            ))}
+          </div>
+        </SmokeReveal>
+        )}
+
+        <SmokeReveal motionEnabled={motionEnabled}>
+          <button
+            type="button"
+            onClick={onOpen}
+            className="group mt-8 inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap rounded-full border-[1.5px] border-[#111111] bg-[#111111] px-5 py-2.5 text-sm font-medium text-[#F4F2EC] transition-colors duration-300 hover:bg-transparent hover:text-[#111111] dark:border-[#F2F0EA] dark:bg-[#F2F0EA] dark:text-[#09090B] dark:hover:bg-transparent dark:hover:text-[#F2F0EA]"
+          >
+            <RollingText text="Inspect Case Study" />
+            <span className="rolling-icon-slot text-base" aria-hidden="true">
+              <span className="rolling-icon-primary">
+                <ArrowUpRight className="h-4 w-4" />
+              </span>
+              <span className="rolling-icon-clone">
+                <ArrowUpRight className="h-4 w-4" />
+              </span>
+            </span>
+          </button>
+        </SmokeReveal>
+      </div>
+    </article>
+  );
+}
+
+export function ProjectsSection({ projects, motionEnabled, onSelectCaseStudy }: ProjectsSectionProps) {
+  return (
+    <section
+      id="projects"
+      aria-labelledby="projects-heading"
+      className="relative z-10 scroll-mt-0 border-t border-[#0A0A0A]/10 bg-[#FBFBFB]/86 pt-24 pb-10 dark:border-[#F5F5F5]/10 dark:bg-[#050505]/86 sm:pt-28 lg:pt-32"
+    >
+      <div className="mx-auto max-w-[1200px] px-6 lg:px-8">
+        <div className="flex items-baseline justify-between gap-6 border-b border-[#0A0A0A]/10 pb-6 dark:border-[#F5F5F5]/10">
+          <SmokeText
+            as="h2"
+            id="projects-heading"
+            motionEnabled={motionEnabled}
+            className="font-wide-black text-4xl font-black tracking-tight text-[#0A0A0A] dark:text-[#F5F5F5] sm:text-6xl"
+            text={[{ text: 'Selected' }, { text: 'Work', className: 'italic' }]}
+          />
+          <span className="font-mono text-sm tabular-nums text-[#575754] dark:text-[#9C9B95]">
+            {String(projects.length).padStart(2, '0')}
+          </span>
+        </div>
+
+        <div className="divide-y divide-[#0A0A0A]/10 dark:divide-[#F5F5F5]/10">
+          {projects.map((project, index) => (
+            <ProjectReveal
+              key={project.id}
+              project={project}
+              index={index}
+              total={projects.length}
+              motionEnabled={motionEnabled}
+              onOpen={() => onSelectCaseStudy(project)}
+            />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
