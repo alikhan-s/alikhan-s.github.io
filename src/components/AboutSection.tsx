@@ -1,5 +1,7 @@
+import { ArrowUpRight } from 'lucide-react';
 import { useState } from 'react';
 import type { CapabilityPillar, Certificate, ExperienceItem, PortfolioProfile } from '../shared/portfolioData';
+import { isTouchDevice } from '../utils/device';
 import { SmokeReveal, SmokeText } from './SmokeReveal';
 
 interface AboutSectionProps {
@@ -97,6 +99,8 @@ function CapabilityRow({ pillar, open, onToggle }: { pillar: CapabilityPillar; o
 
 export function AboutSection({ capabilities, profile, experience, motionEnabled }: AboutSectionProps) {
   const [openIndex, setOpenIndex] = useState<string | null>(null);
+  // The manifesto is the longest letter-by-letter reveal; on phones it is shown as plain text.
+  const [touchDevice] = useState(isTouchDevice);
 
   return (
     <section
@@ -110,7 +114,7 @@ export function AboutSection({ capabilities, profile, experience, motionEnabled 
         <SmokeText
           as="h2"
           id="about-heading"
-          motionEnabled={motionEnabled}
+          motionEnabled={motionEnabled && !touchDevice}
           offset={['start 0.95', 'start 0.4']}
           text={profile.manifesto}
           className="mt-5 max-w-5xl text-[clamp(1.75rem,3.6vw,3.25rem)] font-semibold leading-[1.15] tracking-[-0.02em] text-[#0A0A0A] dark:text-[#F5F5F5]"
@@ -230,14 +234,37 @@ export function CertificatesSection({ certificates, motionEnabled }: { certifica
           <span className="font-mono text-sm tabular-nums text-[#575754] dark:text-[#9C9B95]">{String(certificates.length).padStart(2, '0')}</span>
         </div>
         <ol>
-          {certificates.map((cert) => (
-            <li key={cert.title} className="border-b border-[#0A0A0A]/10 dark:border-[#F5F5F5]/10">
+          {certificates.map((cert) => {
+            const row = (
               <SmokeReveal motionEnabled={motionEnabled} className="flex items-baseline gap-6 py-5 sm:gap-10">
                 <span className="w-12 shrink-0 font-mono text-sm tabular-nums text-[#575754] dark:text-[#9C9B95]">{cert.year}</span>
                 <span className="font-wide-black text-xl font-black tracking-[-0.02em] text-[#0A0A0A] dark:text-[#F5F5F5] sm:text-3xl">{cert.title}</span>
+                {cert.verifyUrl && (
+                  <span className="ml-auto inline-flex shrink-0 items-center gap-1.5 self-center font-mono text-xs uppercase tracking-[0.15em] text-[#575754] transition-colors group-hover:text-[#0A0A0A] group-focus-visible:text-[#0A0A0A] dark:text-[#9C9B95] dark:group-hover:text-[#F5F5F5] dark:group-focus-visible:text-[#F5F5F5]">
+                    <span className="hidden sm:inline">Verify</span>
+                    <ArrowUpRight className="h-4 w-4 transition-transform duration-300 ease-out group-hover:-translate-y-0.5 group-hover:translate-x-0.5" aria-hidden="true" />
+                  </span>
+                )}
               </SmokeReveal>
-            </li>
-          ))}
+            );
+            return (
+              <li key={cert.title} className="border-b border-[#0A0A0A]/10 dark:border-[#F5F5F5]/10">
+                {cert.verifyUrl ? (
+                  <a
+                    href={cert.verifyUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Verify the ${cert.title} certificate (opens in a new tab)`}
+                    className="group block"
+                  >
+                    {row}
+                  </a>
+                ) : (
+                  row
+                )}
+              </li>
+            );
+          })}
         </ol>
       </div>
     </section>

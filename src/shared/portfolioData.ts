@@ -58,6 +58,8 @@ export interface ExperienceItem {
 export interface Certificate {
   year: string;
   title: string;
+  /** Public page where the issuer confirms the certificate. */
+  verifyUrl?: string;
 }
 
 export interface EducationItem {
@@ -307,11 +309,29 @@ export const EXPERIENCE_TIMELINE: ExperienceItem[] = [
 ];
 
 export const CERTIFICATES: Certificate[] = [
-  { year: '2026', title: 'CCNA: Introduction to Networks' },
+  {
+    year: '2026',
+    title: 'CCNA: Introduction to Networks',
+    verifyUrl: 'https://www.netacad.com/recognitions/verify/11bb70dd-f15b-4c66-bf78-8926591f79fa',
+  },
   { year: '2026', title: 'IT Essentials' },
-  { year: '2026', title: 'Java Development with AI Tools' },
-  { year: '2026', title: 'Spring Web MVC 6' },
-  { year: '2025', title: 'Artificial Intelligence Technology and Applications' },
+  {
+    year: '2026',
+    title: 'Java Development with AI Tools',
+    verifyUrl: 'https://certificates.epam.com/certificates/a2dfdd87-8b16-4001-bb12-bbaee8939241',
+  },
+  {
+    year: '2026',
+    title: 'Spring Web MVC 6',
+    verifyUrl:
+      'https://www.linkedin.com/learning/certificates/1cc19ebeeff7aa73882bb2566ffc8357fdca4cc864fbb2e55cd78a74787a4f08',
+  },
+  {
+    year: '2025',
+    title: 'Artificial Intelligence Technology and Applications',
+    verifyUrl:
+      'https://kltstaticcontent.shixizhi.huawei.com/1365189427395223554/certificate/20250623/c2d5da7504f24526ba7a0587516d058d_ICT20250623002609c5f1988b59294880b51adf7294781150.png',
+  },
   { year: '2025', title: 'Overview of AI' },
   { year: '2025', title: 'Search and AI' },
 ];
