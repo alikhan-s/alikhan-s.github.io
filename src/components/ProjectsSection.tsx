@@ -1,10 +1,10 @@
 import { ArrowUpRight } from 'lucide-react';
-import { motion, useMotionTemplate, useScroll, useTransform } from 'motion/react';
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { PortfolioProject } from '../shared/portfolioData';
+import { subscribeScrollProgress } from '../utils/scrollProgress';
 import { RepoBadges } from './RepoBadges';
 import { RollingText } from './RollingText';
-import { holdRange, SmokeReveal, SmokeText, useBlurFilter } from './SmokeReveal';
+import { SmokeReveal, SmokeText } from './SmokeReveal';
 
 interface ProjectsSectionProps {
   projects: PortfolioProject[];
@@ -47,29 +47,59 @@ interface ProjectRevealProps {
 /** One project: the frame opens out of a smaller window and the copy condenses from smoke, following scroll both ways. */
 function ProjectReveal({ project, index, total, motionEnabled, onOpen }: ProjectRevealProps) {
   const ref = useRef<HTMLElement | null>(null);
+  const btnRef = useRef<HTMLButtonElement | null>(null);
+  const mediaRef = useRef<HTMLDivElement | null>(null);
   const [imageFailed, setImageFailed] = useState(false);
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start 0.95', 'start 0.3'] });
-  const inset = useTransform(scrollYProgress, [0, 1], [14, 0]);
-  const blur = useTransform(scrollYProgress, ...holdRange([0, 0.7], [10, 0]));
-  const opacity = useTransform(scrollYProgress, ...holdRange([0, 0.5], [0.15, 1]));
-  const clipPath = useMotionTemplate`inset(${inset}% ${inset}% ${inset}% ${inset}% round 12px)`;
-  const filter = useBlurFilter(blur);
-  const imageScale = useTransform(scrollYProgress, [0, 1], [1.2, 1]);
   const flip = index % 2 === 1;
   const number = `${String(index + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
 
+  useLayoutEffect(() => {
+    if (!motionEnabled) return;
+    const article = ref.current;
+    const btn = btnRef.current;
+    const media = mediaRef.current;
+    if (!article || !btn || !media) return;
+
+    const apply = (p: number) => {
+      const inset = (1 - p) * 14;
+      const blur = p >= 0.7 ? 0 : (1 - p / 0.7) * 10;
+      const opacity = p >= 0.5 ? 1 : 0.15 + (p / 0.5) * 0.85;
+      const scale = 1.2 - 0.2 * p;
+
+      btn.style.willChange = p > 0 && p < 1 ? 'clip-path' : '';
+      btn.style.clipPath =
+        p >= 1
+          ? ''
+          : `inset(${inset.toFixed(2)}% ${inset.toFixed(2)}% ${inset.toFixed(2)}% ${inset.toFixed(2)}% round 12px)`;
+      btn.style.filter = blur <= 0.05 ? 'none' : `blur(${blur.toFixed(2)}px)`;
+      btn.style.opacity = opacity === 1 ? '1' : opacity.toFixed(3);
+      media.style.transform = scale === 1 ? '' : `scale(${scale.toFixed(4)})`;
+    };
+
+    const unsubscribe = subscribeScrollProgress(article, ['start 0.95', 'start 0.3'], apply);
+    return () => {
+      unsubscribe();
+      btn.style.willChange = '';
+      btn.style.clipPath = '';
+      btn.style.filter = '';
+      btn.style.opacity = '';
+      media.style.transform = '';
+    };
+  }, [motionEnabled]);
+
   return (
     <article ref={ref} className="grid grid-cols-1 items-center gap-8 py-14 lg:grid-cols-12 lg:gap-14 lg:py-24">
-      <motion.button
+      <button
+        ref={btnRef}
         type="button"
         onClick={onOpen}
         aria-label={`Inspect ${project.title} case study`}
-        style={motionEnabled ? { clipPath, filter, opacity } : undefined}
-        className={`group relative block aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#E9E6DD] text-left will-change-[clip-path] dark:bg-[#141418] lg:col-span-7 ${
+        style={motionEnabled ? { opacity: 0.15 } : undefined}
+        className={`group relative block aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#E9E6DD] text-left dark:bg-[#141418] lg:col-span-7 ${
           flip ? 'lg:order-2' : ''
         }`}
       >
-        <motion.div style={motionEnabled ? { scale: imageScale } : undefined} className="h-full w-full">
+        <div ref={mediaRef} className="h-full w-full">
           {project.imageUrl && !imageFailed ? (
             <img
               src={project.imageUrl}
@@ -81,11 +111,11 @@ function ProjectReveal({ project, index, total, motionEnabled, onOpen }: Project
           ) : (
             <ProjectCover project={project} />
           )}
-        </motion.div>
+        </div>
         <span className="pointer-events-none absolute bottom-4 right-4 inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-black opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
           <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
         </span>
-      </motion.button>
+      </button>
 
       <div className={`lg:col-span-5 ${flip ? 'lg:order-1' : ''}`}>
         <SmokeReveal motionEnabled={motionEnabled}>

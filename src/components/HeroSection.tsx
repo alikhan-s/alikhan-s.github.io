@@ -1,8 +1,9 @@
-import { AnimatePresence, motion, useScroll, useTransform } from 'motion/react';
-import { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { PortfolioProfile } from '../shared/portfolioData';
+import { subscribeScrollProgress } from '../utils/scrollProgress';
 import { scrollToSection } from './PageTransition';
-import { holdRange, SmokeText } from './SmokeReveal';
+import { SmokeText } from './SmokeReveal';
 
 interface HeroSectionProps {
   profile: PortfolioProfile;
@@ -22,14 +23,18 @@ const letterVariants = {
 };
 
 /** Current professions dissolve into smoke letter by letter and the next one condenses in their place. */
-function RoleRotator({ roles, motionEnabled }: { roles: string[]; motionEnabled: boolean }) {
+function RoleRotator({ roles, motionEnabled, active }: { roles: string[]; motionEnabled: boolean; active: boolean }) {
   const [index, setIndex] = useState(0);
 
   useEffect(() => {
-    if (!motionEnabled || roles.length < 2) return;
-    const timer = window.setInterval(() => setIndex((value) => (value + 1) % roles.length), 3000);
+    if (!active || !motionEnabled || roles.length < 2) return;
+    const timer = window.setInterval(() => {
+      if (!document.hidden) {
+        setIndex((value) => (value + 1) % roles.length);
+      }
+    }, 3000);
     return () => window.clearInterval(timer);
-  }, [motionEnabled, roles.length]);
+  }, [active, motionEnabled, roles.length]);
 
   if (!motionEnabled) {
     return <span className="whitespace-nowrap">{roles[0]}</span>;
@@ -81,8 +86,12 @@ function FutureRole({ role }: { role: string }) {
       type="button"
       aria-expanded={open}
       aria-label={`Future direction: ${role}`}
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
+      onPointerEnter={(event) => {
+        if (event.pointerType !== 'touch') setOpen(true);
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType !== 'touch') setOpen(false);
+      }}
       onFocus={() => setOpen(true)}
       onBlur={() => setOpen(false)}
       onClick={() => setOpen((value) => !value)}
@@ -92,8 +101,12 @@ function FutureRole({ role }: { role: string }) {
       <motion.span
         aria-hidden="true"
         initial={false}
-        animate={open ? { width: 'auto', opacity: 1, filter: 'blur(0px)' } : { width: 0, opacity: 0, filter: 'blur(8px)' }}
-        transition={{ duration: 0.5, ease: EASE_OUT_EXPO }}
+        animate={
+          open
+            ? { width: 'auto', opacity: 1, filter: 'blur(0px)', transitionEnd: { filter: 'none' } }
+            : { width: 0, opacity: 0, filter: 'blur(8px)' }
+        }
+        transition={{ duration: 0.4, ease: EASE_OUT_EXPO }}
         className="overflow-hidden whitespace-nowrap"
       >
         <span className="pl-2">{role}</span>
@@ -104,10 +117,45 @@ function FutureRole({ role }: { role: string }) {
 
 export function HeroSection({ profile, motionEnabled }: HeroSectionProps) {
   const heroRef = useRef<HTMLElement | null>(null);
-  const { scrollYProgress } = useScroll({ target: heroRef, offset: ['start start', 'end start'] });
-  const headlineY = useTransform(scrollYProgress, [0, 1], [0, -84]);
-  const headlineOpacity = useTransform(scrollYProgress, ...holdRange([0, 0.85], [1, 0.14]));
-  const cueOpacity = useTransform(scrollYProgress, ...holdRange([0, 0.4], [1, 0]));
+  const headlineRef = useRef<HTMLDivElement | null>(null);
+  const cueRef = useRef<HTMLDivElement | null>(null);
+  const [heroVisible, setHeroVisible] = useState(true);
+
+  useEffect(() => {
+    const hero = heroRef.current;
+    if (!hero || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      ([entry]) => setHeroVisible(entry.isIntersecting),
+      { threshold: 0 },
+    );
+    io.observe(hero);
+    return () => io.disconnect();
+  }, []);
+
+  useLayoutEffect(() => {
+    const hero = heroRef.current;
+    const headline = headlineRef.current;
+    const cue = cueRef.current;
+    if (!motionEnabled || !hero || !headline || !cue) return;
+
+    const apply = (p: number) => {
+      const y = -84 * p;
+      const hOpacity = p >= 0.85 ? 0.14 : 1 - (p / 0.85) * 0.86;
+      const cOpacity = p >= 0.4 ? 0 : 1 - p / 0.4;
+
+      headline.style.transform = p === 0 ? '' : `translate3d(0, ${y.toFixed(2)}px, 0)`;
+      headline.style.opacity = hOpacity === 1 ? '' : hOpacity.toFixed(3);
+      cue.style.opacity = cOpacity === 1 ? '' : cOpacity.toFixed(3);
+    };
+
+    const unsubscribe = subscribeScrollProgress(hero, ['start start', 'end start'], apply);
+    return () => {
+      unsubscribe();
+      headline.style.transform = '';
+      headline.style.opacity = '';
+      cue.style.opacity = '';
+    };
+  }, [motionEnabled]);
 
   return (
     <section
@@ -116,14 +164,14 @@ export function HeroSection({ profile, motionEnabled }: HeroSectionProps) {
       className="relative z-10 flex min-h-[calc(100svh-6rem)] select-none flex-col justify-between text-white mix-blend-difference"
     >
       <div className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col justify-center px-6 py-16 lg:px-8">
-        <motion.div style={motionEnabled ? { y: headlineY, opacity: headlineOpacity } : undefined} className="max-w-4xl">
+        <div ref={headlineRef} className="max-w-4xl">
           <motion.div
             initial={motionEnabled ? { opacity: 0, filter: 'blur(10px)' } : false}
             animate={{ opacity: 1, filter: 'blur(0px)', transitionEnd: { filter: 'none' } }}
             transition={{ duration: 0.9, ease: EASE_OUT_EXPO }}
-            className="flex flex-wrap items-center gap-x-4 gap-y-3 text-sm font-extrabold tracking-wide text-white sm:text-base"
+            className="flex flex-col items-start gap-y-2.5 text-sm font-extrabold tracking-wide text-white sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-4 sm:text-base"
           >
-            <RoleRotator roles={profile.roles} motionEnabled={motionEnabled} />
+            <RoleRotator roles={profile.roles} motionEnabled={motionEnabled} active={heroVisible} />
             {profile.futureRole && <FutureRole role={profile.futureRole} />}
           </motion.div>
 
@@ -142,12 +190,12 @@ export function HeroSection({ profile, motionEnabled }: HeroSectionProps) {
               { text: 'products.', className: 'font-fraunces-accent italic tracking-[-0.035em]' },
             ]}
           />
-        </motion.div>
+        </div>
       </div>
 
       {/* Quiet scroll cue */}
-      <motion.div
-        style={motionEnabled ? { opacity: cueOpacity } : undefined}
+      <div
+        ref={cueRef}
         className="mx-auto flex w-full max-w-[1200px] items-end justify-between gap-4 px-6 pb-9 lg:px-8"
       >
         <button
@@ -156,12 +204,15 @@ export function HeroSection({ profile, motionEnabled }: HeroSectionProps) {
           className="group inline-flex min-h-[40px] items-center gap-3 text-xs font-extrabold text-white"
         >
           <span className="relative block h-10 w-px overflow-hidden bg-white/30" aria-hidden="true">
-            <span className="scroll-cue-line absolute inset-x-0 top-0 h-1/2 bg-white" />
+            <span
+              className="scroll-cue-line absolute inset-x-0 top-0 h-1/2 bg-white"
+              style={heroVisible ? undefined : { animationPlayState: 'paused' }}
+            />
           </span>
           <span className="font-mono tracking-[0.2em] uppercase">Scroll</span>
         </button>
         <span className="hidden text-xs font-bold text-white/80 sm:inline">Click anywhere to drop ink</span>
-      </motion.div>
+      </div>
     </section>
   );
 }

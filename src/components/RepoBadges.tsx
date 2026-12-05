@@ -10,6 +10,7 @@ function repoSlug(project: PortfolioProject): string | null {
 }
 
 const CACHE_PREFIX = 'gh-stars:';
+const LIVE_STARS = import.meta.env.VITE_LIVE_STARS !== 'false';
 
 /**
  * Star count: starts from the build-time snapshot and refreshes from the GitHub API once per session.
@@ -20,7 +21,7 @@ function useGithubStars(project: PortfolioProject): number | null {
   const [stars, setStars] = useState<number | null>(project.stars ?? null);
 
   useEffect(() => {
-    if (!slug) return;
+    if (!slug || !LIVE_STARS) return;
     try {
       const cached = sessionStorage.getItem(CACHE_PREFIX + slug);
       if (cached !== null) {

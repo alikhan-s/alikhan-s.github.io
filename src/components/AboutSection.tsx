@@ -68,8 +68,12 @@ function CapabilityRow({ pillar, open, onToggle }: { pillar: CapabilityPillar; o
 
         <div
           id={panelId}
-          className={`grid transition-[grid-template-rows,opacity,filter] duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${
-            open ? 'grid-rows-[1fr] opacity-100 blur-0' : 'grid-rows-[0fr] opacity-0 blur-sm'
+          style={{
+            transition:
+              'grid-template-rows 360ms cubic-bezier(0.16, 1, 0.3, 1), opacity 600ms cubic-bezier(0.16, 1, 0.3, 1), filter 600ms cubic-bezier(0.16, 1, 0.3, 1)',
+          }}
+          className={`grid ${
+            open ? 'grid-rows-[1fr] opacity-100 blur-none' : 'grid-rows-[0fr] opacity-0 blur-sm'
           }`}
         >
           <div className="overflow-hidden">

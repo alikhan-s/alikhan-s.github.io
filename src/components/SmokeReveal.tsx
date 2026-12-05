@@ -1,10 +1,10 @@
 import {
   motion,
-  useScroll,
   useTransform,
   type MotionValue,
 } from 'motion/react';
-import { useRef, type ElementType, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ElementType, type ReactNode } from 'react';
+import { subscribeScrollProgress, type ScrollOffsetTuple } from '../utils/scrollProgress';
 
 /**
  * Smoke reveal: text condenses out of a blurred, shadowed haze instead of sliding up.
@@ -12,7 +12,7 @@ import { useRef, type ElementType, type ReactNode } from 'react';
  * and the range is short so text is readable almost as soon as it enters the viewport.
  */
 
-type ScrollOffset = NonNullable<Parameters<typeof useScroll>[0]>['offset'];
+type ScrollOffset = ScrollOffsetTuple;
 
 /** Letters need a longer stretch of scroll than blocks to flow without jumps. */
 const DEFAULT_OFFSET: ScrollOffset = ['start 1', 'start 0.65'];
@@ -62,25 +62,6 @@ export interface SmokeSegment {
   className?: string;
 }
 
-interface SmokeLetterProps {
-  progress: MotionValue<number>;
-  range: [number, number];
-  children: ReactNode;
-}
-
-/** One letter condensing out of the haze; neighbouring letters overlap in time, so the line flows. */
-function SmokeLetter({ progress, range, children }: SmokeLetterProps) {
-  const opacity = useTransform(progress, ...holdRange(range, [0, 1]));
-  const blur = useTransform(progress, ...holdRange(range, [10, 0]));
-  const filter = useBlurFilter(blur, opacity);
-
-  return (
-    <motion.span aria-hidden="true" className="inline-block" style={{ opacity, filter, whiteSpace: 'pre' }}>
-      {children}
-    </motion.span>
-  );
-}
-
 function toWords(text: string | SmokeSegment[]) {
   const segments = typeof text === 'string' ? [{ text }] : text;
   return segments.flatMap((segment) =>
@@ -121,9 +102,53 @@ export function SmokeText({
   offset = DEFAULT_OFFSET,
 }: SmokeTextProps) {
   const ref = useRef<HTMLElement | null>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset });
+  const letterRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  const letterProgress = useRef<Float32Array>(new Float32Array(0));
   const words = toWords(text);
   const plain = words.map((w) => w.word).join(' ');
+  const total = words.reduce((sum, w) => sum + w.word.length, 0);
+  const [offsetStart, offsetEnd] = offset;
+
+  useLayoutEffect(() => {
+    if (!motionEnabled || intro) return;
+    const el = ref.current;
+    if (!el) return;
+
+    const spans = letterRefs.current;
+    if (letterProgress.current.length !== total) {
+      letterProgress.current = new Float32Array(total);
+    }
+    letterProgress.current.fill(-1);
+
+    const windowLen = total > 1 ? LETTER_WINDOW : 1;
+    const apply = (p: number) => {
+      const cache = letterProgress.current;
+      for (let i = 0; i < total; i += 1) {
+        const span = spans[i];
+        if (!span) continue;
+        const start = total > 1 ? (i / (total - 1)) * (1 - windowLen) : 0;
+        const raw = (p - start) / windowLen;
+        const lp = raw <= 0 ? 0 : raw >= 1 ? 1 : raw;
+        if (lp === cache[i]) continue;
+        cache[i] = lp;
+        span.style.opacity = lp === 0 ? '0' : lp === 1 ? '1' : lp.toFixed(3);
+        const blur = (1 - lp) * 10;
+        span.style.filter = blur <= 0.05 || lp <= 0.01 ? 'none' : `blur(${blur.toFixed(2)}px)`;
+      }
+    };
+
+    const unsubscribe = subscribeScrollProgress(el, [offsetStart, offsetEnd], apply);
+    return () => {
+      unsubscribe();
+      for (let i = 0; i < total; i += 1) {
+        const span = spans[i];
+        if (span) {
+          span.style.opacity = '';
+          span.style.filter = '';
+        }
+      }
+    };
+  }, [motionEnabled, intro, total, offsetStart, offsetEnd]);
 
   if (!motionEnabled) {
     return (
@@ -138,8 +163,7 @@ export function SmokeText({
     );
   }
 
-  const total = words.reduce((sum, w) => sum + w.word.length, 0);
-  const windowLen = total > 1 ? LETTER_WINDOW : 1;
+  letterRefs.current.length = total;
   const introStep = Math.min(0.035, 1.2 / Math.max(total, 1));
   let order = 0;
 
@@ -165,11 +189,18 @@ export function SmokeText({
                   </motion.span>
                 );
               }
-              const start = total > 1 ? (index / (total - 1)) * (1 - windowLen) : 0;
               return (
-                <SmokeLetter key={ci} progress={scrollYProgress} range={[start, start + windowLen]}>
+                <span
+                  key={ci}
+                  ref={(node) => {
+                    letterRefs.current[index] = node;
+                  }}
+                  aria-hidden="true"
+                  className="inline-block"
+                  style={{ whiteSpace: 'pre', opacity: 0 }}
+                >
                   {char}
-                </SmokeLetter>
+                </span>
               );
             })}
           </span>
@@ -190,18 +221,34 @@ interface SmokeRevealProps {
 /** Block-level smoke reveal for paragraphs, rows and media. */
 export function SmokeReveal({ children, className = '', motionEnabled, offset = BLOCK_OFFSET }: SmokeRevealProps) {
   const ref = useRef<HTMLDivElement | null>(null);
-  const { scrollYProgress } = useScroll({ target: ref, offset });
-  const opacity = useTransform(scrollYProgress, [0, 1], [0, 1]);
-  const blur = useTransform(scrollYProgress, [0, 1], [12, 0]);
-  const filter = useBlurFilter(blur, opacity);
+  const [offsetStart, offsetEnd] = offset;
+
+  useLayoutEffect(() => {
+    if (!motionEnabled) return;
+    const el = ref.current;
+    if (!el) return;
+
+    const apply = (p: number) => {
+      el.style.opacity = p === 0 ? '0' : p === 1 ? '1' : p.toFixed(3);
+      const blur = (1 - p) * 12;
+      el.style.filter = blur <= 0.05 || p <= 0.01 ? 'none' : `blur(${blur.toFixed(2)}px)`;
+    };
+
+    const unsubscribe = subscribeScrollProgress(el, [offsetStart, offsetEnd], apply);
+    return () => {
+      unsubscribe();
+      el.style.opacity = '';
+      el.style.filter = '';
+    };
+  }, [motionEnabled, offsetStart, offsetEnd]);
 
   if (!motionEnabled) {
     return <div className={className}>{children}</div>;
   }
 
   return (
-    <motion.div ref={ref} className={className} style={{ opacity, filter }}>
+    <div ref={ref} className={className} style={{ opacity: 0 }}>
       {children}
-    </motion.div>
+    </div>
   );
 }

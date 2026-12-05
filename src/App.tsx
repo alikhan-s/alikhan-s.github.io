@@ -11,6 +11,7 @@ import { InkTrayBackground } from './components/InkTrayBackground';
 import { PageTransitionProvider } from './components/PageTransition';
 import { ProjectsSection } from './components/ProjectsSection';
 import { usePageRouter } from './router';
+import { isTouchDevice } from './utils/device';
 import {
   CAPABILITY_PILLARS,
   CERTIFICATES,
@@ -40,7 +41,8 @@ export default function App() {
     experience: EXPERIENCE_TIMELINE,
     disciplines: MARQUEE_DISCIPLINES,
   });
-  const [motionEnabled, setMotionEnabled] = useState(true);
+  // Phones and tablets start with motion off (the Motion toggle in the footer can turn it on).
+  const [motionEnabled, setMotionEnabled] = useState(() => !isTouchDevice());
   const [darkMode, setDarkMode] = useState(false);
   const [selectedProject, setSelectedProject] = useState<PortfolioProject | null>(null);
   const { page, navigate } = usePageRouter();
@@ -76,6 +78,10 @@ export default function App() {
 
   const toggleDarkMode = () => setDarkMode((prev) => !prev);
   const toggleMotion = () => setMotionEnabled((prev) => !prev);
+  // Phones and tablets get an extra switch that turns the ink background off entirely.
+  const [touchDevice] = useState(isTouchDevice);
+  const [inkEnabled, setInkEnabled] = useState(true);
+  const toggleInk = touchDevice ? () => setInkEnabled((prev) => !prev) : undefined;
 
   const handleDiscuss = () => {
     setSelectedProject(null);
@@ -87,7 +93,7 @@ export default function App() {
   return (
     <PageTransitionProvider darkMode={darkMode} motionEnabled={motionEnabled}>
       <div className="relative min-h-screen text-[#0A0A0A] transition-colors duration-200 dark:text-[#F5F5F5]">
-        <InkTrayBackground darkMode={darkMode} motionEnabled={motionEnabled} />
+        <InkTrayBackground darkMode={darkMode} motionEnabled={motionEnabled} page={page} enabled={inkEnabled} />
 
         <a
           href="#main-content"
@@ -104,6 +110,8 @@ export default function App() {
           motionEnabled={motionEnabled}
           onToggleDarkMode={toggleDarkMode}
           onToggleMotion={toggleMotion}
+          inkEnabled={inkEnabled}
+          onToggleInk={toggleInk}
           currentPage={page}
           onNavigate={navigate}
         />
@@ -142,6 +150,8 @@ export default function App() {
             motionEnabled={motionEnabled}
             onToggleDarkMode={toggleDarkMode}
             onToggleMotion={toggleMotion}
+            inkEnabled={inkEnabled}
+            onToggleInk={toggleInk}
           />
         </main>
 

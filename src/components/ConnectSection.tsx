@@ -1,4 +1,4 @@
-import { ArrowUp, ArrowUpRight, Check, Copy, Moon, Sparkles, Sun } from 'lucide-react';
+import { ArrowUp, ArrowUpRight, Check, Copy, Droplets, Moon, Sparkles, Sun } from 'lucide-react';
 import { motion, useInView, useMotionTemplate, useMotionValue, useSpring, useTransform, type MotionValue } from 'motion/react';
 import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode, type RefObject } from 'react';
 import type { PortfolioProfile } from '../shared/portfolioData';
@@ -11,6 +11,9 @@ interface ConnectSectionProps {
   motionEnabled: boolean;
   onToggleDarkMode: () => void;
   onToggleMotion: () => void;
+  inkEnabled: boolean;
+  /** Only passed on touch devices, where the background switch is offered. */
+  onToggleInk?: () => void;
 }
 
 const EASE_OUT_EXPO = [0.16, 1, 0.3, 1] as const;
@@ -126,7 +129,7 @@ function Channel({ label, value, href, external, trailing }: ChannelProps) {
   );
 }
 
-export function ConnectSection({ profile, darkMode, motionEnabled, onToggleDarkMode, onToggleMotion }: ConnectSectionProps) {
+export function ConnectSection({ profile, darkMode, motionEnabled, onToggleDarkMode, onToggleMotion, inkEnabled, onToggleInk }: ConnectSectionProps) {
   const ref = useRef<HTMLElement | null>(null);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const headingShown = useInView(headingRef, { once: true, amount: 0.5 });
@@ -219,7 +222,7 @@ export function ConnectSection({ profile, darkMode, motionEnabled, onToggleDarkM
                   className="group relative z-10 inline-flex min-h-[38px] min-w-[38px] shrink-0 items-center justify-center gap-1.5 rounded-full border border-current/30 px-2.5 py-1.5 sm:px-3.5 text-xs font-medium transition-colors hover:border-current"
                 >
                   {copied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
-                  <span className="sr-only sm:not-sr-only"><RollingText text={copied ? 'Copied' : 'Copy'} /></span>
+                  <span className="sr-only sm:not-sr-only sm:inline-block sm:min-w-[5.5ch] sm:text-center"><RollingText text={copied ? 'Copied' : 'Copy'} /></span>
                 </button>
               }
             />
@@ -251,7 +254,20 @@ export function ConnectSection({ profile, darkMode, motionEnabled, onToggleDarkM
             <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
             <RollingText text={`Motion: ${motionEnabled ? 'On' : 'Off'}`} />
           </button>
-          <a href="#top" className="group editorial-link inline-flex items-center gap-1.5">
+          {onToggleInk && (
+            <button type="button" onClick={onToggleInk} aria-pressed={inkEnabled} className="group inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap">
+              <Droplets className="h-3.5 w-3.5" aria-hidden="true" />
+              <RollingText text={`Background: ${inkEnabled ? 'On' : 'Off'}`} />
+            </button>
+          )}
+          <a
+            href="#top"
+            onClick={(event) => {
+              event.preventDefault();
+              window.scrollTo({ top: 0, behavior: motionEnabled ? 'smooth' : 'auto' });
+            }}
+            className="group editorial-link inline-flex items-center gap-1.5"
+          >
             <RollingText text="Back to top" />
             <ArrowUp className="h-3.5 w-3.5 transition-transform duration-300 ease-out group-hover:-translate-y-0.5" aria-hidden="true" />
           </a>

@@ -181,7 +181,13 @@
     transition:
       transform 420ms cubic-bezier(0.76, 0, 0.24, 1),
       opacity 320ms cubic-bezier(0.76, 0, 0.24, 1);
-    will-change: transform;
+  }
+
+  @media (hover: hover) {
+    .group:hover .rolling-line,
+    .group:focus-visible .rolling-line {
+      will-change: transform;
+    }
   }
 
   .rolling-clone {

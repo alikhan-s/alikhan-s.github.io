@@ -1,4 +1,4 @@
-import { Menu, Moon, Sparkles, Sun, X } from 'lucide-react';
+import { Droplets, Menu, Moon, Sparkles, Sun, X } from 'lucide-react';
 import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react';
 import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import type { Page } from '../router';
@@ -11,6 +11,9 @@ interface HeaderProps {
   motionEnabled: boolean;
   onToggleDarkMode: () => void;
   onToggleMotion: () => void;
+  inkEnabled: boolean;
+  /** Only passed on touch devices, where the background switch is offered. */
+  onToggleInk?: () => void;
   currentPage: Page;
   onNavigate: (page: Page) => void;
 }
@@ -39,7 +42,7 @@ function menuRadius(origin: TransitionOrigin) {
   return Math.hypot(Math.max(origin.x, window.innerWidth - origin.x), Math.max(origin.y, window.innerHeight - origin.y)) + 40;
 }
 
-export function Header({ brandName, darkMode, motionEnabled, onToggleDarkMode, onToggleMotion, currentPage, onNavigate }: HeaderProps) {
+export function Header({ brandName, darkMode, motionEnabled, onToggleDarkMode, onToggleMotion, inkEnabled, onToggleInk, currentPage, onNavigate }: HeaderProps) {
   const [pastHero, setPastHero] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuOrigin, setMenuOrigin] = useState<TransitionOrigin>({ x: 0, y: 0 });
@@ -51,29 +54,37 @@ export function Header({ brandName, darkMode, motionEnabled, onToggleDarkMode, o
 
   useEffect(() => {
     // The floating menu appears only once the hero has fully left the screen.
-    const update = () => {
-      const hero = document.getElementById('top');
-      setPastHero(hero ? hero.getBoundingClientRect().bottom <= 0 : window.scrollY > window.innerHeight);
-    };
-    update();
-    window.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
-    return () => {
-      window.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
-    };
-  }, []);
+    const hero = document.getElementById('top');
+    if (!hero || typeof IntersectionObserver === 'undefined') {
+      setPastHero(false);
+      return;
+    }
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        setPastHero(!entry.isIntersecting && entry.boundingClientRect.bottom <= 0);
+      },
+      { threshold: 0 },
+    );
+    io.observe(hero);
+    return () => io.disconnect();
+  }, [currentPage]);
 
   useEffect(() => {
     if (!menuOpen) return;
     const previousOverflow = document.body.style.overflow;
+    const previousPaddingRight = document.body.style.paddingRight;
+    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
     document.body.style.overflow = 'hidden';
+    if (scrollbarWidth > 0) {
+      document.body.style.paddingRight = `${scrollbarWidth}px`;
+    }
     const handleKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setMenuOpen(false);
     };
     window.addEventListener('keydown', handleKey);
     return () => {
       document.body.style.overflow = previousOverflow;
+      document.body.style.paddingRight = previousPaddingRight;
       window.removeEventListener('keydown', handleKey);
     };
   }, [menuOpen]);
@@ -277,6 +288,17 @@ export function Header({ brandName, darkMode, motionEnabled, onToggleDarkMode, o
                 <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                 <RollingText text={`Motion: ${motionEnabled ? 'On' : 'Off'}`} />
               </button>
+              {onToggleInk && (
+                <button
+                  type="button"
+                  onClick={onToggleInk}
+                  aria-pressed={inkEnabled}
+                  className="group inline-flex min-h-[40px] items-center gap-1.5 whitespace-nowrap opacity-80 transition-opacity hover:opacity-100"
+                >
+                  <Droplets className="h-3.5 w-3.5" aria-hidden="true" />
+                  <RollingText text={`Background: ${inkEnabled ? 'On' : 'Off'}`} />
+                </button>
+              )}
             </motion.div>
           </motion.div>
         )}
