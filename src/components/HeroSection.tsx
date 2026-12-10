@@ -59,7 +59,7 @@ function RoleRotator({ roles, motionEnabled, active }: { roles: string[]; motion
 
 export function HeroSection({ profile, motionEnabled }: HeroSectionProps) {
   const heroRef = useRef<HTMLElement | null>(null);
-  const headlineRef = useRef<HTMLDivElement | null>(null);
+  const h1Ref = useRef<HTMLHeadingElement | null>(null);
   const cueRef = useRef<HTMLDivElement | null>(null);
   const [heroVisible, setHeroVisible] = useState(true);
 
@@ -76,25 +76,25 @@ export function HeroSection({ profile, motionEnabled }: HeroSectionProps) {
 
   useLayoutEffect(() => {
     const hero = heroRef.current;
-    const headline = headlineRef.current;
+    const h1 = h1Ref.current;
     const cue = cueRef.current;
-    if (!motionEnabled || !hero || !headline || !cue) return;
+    if (!motionEnabled || !hero || !h1 || !cue) return;
 
     const apply = (p: number) => {
-      const y = -72 * p;
+      const y = -56 * p;
       const hOpacity = p >= 0.85 ? 0.16 : 1 - (p / 0.85) * 0.84;
       const cOpacity = p >= 0.4 ? 0 : 1 - p / 0.4;
 
-      headline.style.transform = p === 0 ? '' : `translate3d(0, ${y.toFixed(2)}px, 0)`;
-      headline.style.opacity = hOpacity === 1 ? '' : hOpacity.toFixed(3);
+      h1.style.transform = p === 0 ? '' : `translate3d(0, ${y.toFixed(2)}px, 0)`;
+      h1.style.opacity = hOpacity === 1 ? '' : hOpacity.toFixed(3);
       cue.style.opacity = cOpacity === 1 ? '' : cOpacity.toFixed(3);
     };
 
     const unsubscribe = subscribeScrollProgress(hero, ['start start', 'end start'], apply);
     return () => {
       unsubscribe();
-      headline.style.transform = '';
-      headline.style.opacity = '';
+      h1.style.transform = '';
+      h1.style.opacity = '';
       cue.style.opacity = '';
     };
   }, [motionEnabled]);
@@ -105,10 +105,10 @@ export function HeroSection({ profile, motionEnabled }: HeroSectionProps) {
     <section
       id="top"
       ref={heroRef}
-      className="relative z-10 flex min-h-[calc(100svh-5rem)] flex-col justify-between"
+      className="relative flex min-h-[calc(100svh-5rem)] flex-col justify-between"
     >
       <div className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col justify-center px-6 py-14 lg:px-8">
-        <div ref={headlineRef} className="max-w-4xl">
+        <div className="max-w-4xl">
           {/* Role pill bar on frosted paper surface so small copy stays crisp over drifting ink */}
           <div className="inline-flex flex-wrap items-center gap-2.5 rounded-full border border-[#0A0A0A]/12 bg-[#FBFBFB]/85 px-4 py-1.5 text-xs font-extrabold tracking-wide text-[#0A0A0A] backdrop-blur-md dark:border-[#F5F5F5]/15 dark:bg-[#050505]/85 dark:text-[#F5F5F5] sm:text-sm">
             <RoleRotator roles={profile.roles} motionEnabled={motionEnabled} active={heroVisible} />
@@ -119,8 +119,11 @@ export function HeroSection({ profile, motionEnabled }: HeroSectionProps) {
             )}
           </div>
 
-          {/* Display H1 is immediately painted (opacity 1) for optimal LCP */}
-          <h1 className="mt-6 font-wide-black text-[clamp(2.85rem,5.9vw,5.45rem)] font-black leading-[0.96] tracking-[-0.03em] text-white mix-blend-difference">
+          {/* Display H1 blends directly with the sibling ink canvas & body (no ancestor stacking context) */}
+          <h1
+            ref={h1Ref}
+            className="mt-6 font-wide-black text-[clamp(2.85rem,5.9vw,5.45rem)] font-black leading-[0.96] tracking-[-0.03em] text-white mix-blend-difference"
+          >
             Resilient <span className="font-fraunces-accent italic tracking-[-0.035em]">Java</span> systems{' '}
             <span className="font-fraunces-accent tracking-[-0.035em]">&amp;</span> fullstack{' '}
             <span className="font-fraunces-accent italic tracking-[-0.035em]">products.</span>
