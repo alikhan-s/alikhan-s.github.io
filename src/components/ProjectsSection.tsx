@@ -89,7 +89,12 @@ function ProjectReveal({ project, index, total, motionEnabled, onOpen }: Project
   }, [motionEnabled]);
 
   return (
-    <article ref={ref} className="grid grid-cols-1 items-center gap-8 py-14 lg:grid-cols-12 lg:gap-14 lg:py-24">
+    <article
+      ref={ref}
+      className={`grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-14 ${
+        index === 0 ? 'pt-10 pb-14 lg:pt-16 lg:pb-24' : 'py-14 lg:py-24'
+      }`}
+    >
       <button
         ref={btnRef}
         type="button"
@@ -123,7 +128,7 @@ function ProjectReveal({ project, index, total, motionEnabled, onOpen }: Project
       </button>
 
       <div className={`lg:col-span-5 ${flip ? 'lg:order-1' : ''}`}>
-        <SmokeReveal motionEnabled={motionEnabled}>
+        <SmokeReveal motionEnabled={motionEnabled} offset={['start 1', 'start 0.9']}>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-1 font-mono text-xs tabular-nums text-[#575754] dark:text-[#9C9B95]">
             <span>{number}</span>
             <span>{project.category}</span>
@@ -136,16 +141,17 @@ function ProjectReveal({ project, index, total, motionEnabled, onOpen }: Project
           as="h3"
           text={project.title}
           motionEnabled={motionEnabled}
+          offset={['start 1', 'start 0.9']}
           className="mt-4 font-wide-black text-4xl font-black tracking-[-0.03em] text-[#0A0A0A] dark:text-[#F5F5F5] sm:text-5xl"
         />
 
-        <SmokeReveal motionEnabled={motionEnabled}>
+        <SmokeReveal motionEnabled={motionEnabled} offset={['start 1', 'start 0.9']}>
           <p className="mt-2 text-base font-medium text-[#3F3F3C] dark:text-[#C5C4BE]">{project.subtitle}</p>
           <p className="mt-5 text-[15px] leading-relaxed text-[#4A4A47] dark:text-[#A9A8A3]">{project.summary}</p>
         </SmokeReveal>
 
         {project.metrics.length > 0 && (
-          <SmokeReveal motionEnabled={motionEnabled}>
+          <SmokeReveal motionEnabled={motionEnabled} offset={['start 1', 'start 0.9']}>
             <div className="mt-7 grid grid-cols-3 gap-4 border-t border-[#111111]/10 pt-5 dark:border-[#F2F0EA]/10">
               {project.metrics.map((metric) => (
                 <div key={metric.label}>
@@ -157,7 +163,7 @@ function ProjectReveal({ project, index, total, motionEnabled, onOpen }: Project
           </SmokeReveal>
         )}
 
-        <SmokeReveal motionEnabled={motionEnabled}>
+        <SmokeReveal motionEnabled={motionEnabled} offset={['start 1', 'start 0.9']}>
           <button
             type="button"
             onClick={onOpen}
@@ -182,11 +188,10 @@ function ProjectReveal({ project, index, total, motionEnabled, onOpen }: Project
 export function ProjectsSection({ projects, motionEnabled, onSelectCaseStudy }: ProjectsSectionProps) {
   return (
     <section
-      id="projects"
       aria-labelledby="projects-heading"
-      className="relative z-10 scroll-mt-0 border-t border-[#0A0A0A]/10 bg-[#FBFBFB]/90 pt-24 pb-10 dark:border-[#F5F5F5]/10 dark:bg-[#050505]/90 sm:pt-28 lg:pt-32"
+      className="relative z-10 border-t border-[#0A0A0A]/10 bg-[#FBFBFB]/90 pt-24 pb-10 dark:border-[#F5F5F5]/10 dark:bg-[#050505]/90 sm:pt-28 lg:pt-32"
     >
-      <div className="mx-auto max-w-[1200px] px-6 lg:px-8">
+      <div id="projects" className="mx-auto max-w-[1200px] scroll-mt-10 px-6 sm:scroll-mt-12 lg:px-8">
         <div className="flex items-baseline justify-between gap-6 border-b border-[#0A0A0A]/10 pb-6 dark:border-[#F5F5F5]/10">
           <SmokeText
             as="h2"

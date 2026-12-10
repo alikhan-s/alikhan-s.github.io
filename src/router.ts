@@ -130,11 +130,13 @@ export function useAppRouter(initialRoute?: Route) {
     }
     setRoute({ kind: 'home' });
     window.requestAnimationFrame(() => {
-      if (sectionId) {
-        scrollToSection(sectionId, behavior);
-      } else {
-        window.scrollTo({ top: 0, behavior });
-      }
+      window.requestAnimationFrame(() => {
+        if (sectionId) {
+          scrollToSection(sectionId, behavior);
+        } else {
+          window.scrollTo({ top: 0, behavior });
+        }
+      });
     });
   }, []);
 
