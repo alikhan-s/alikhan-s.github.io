@@ -12,6 +12,13 @@
     font-family: var(--font-sans);
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
+    scrollbar-gutter: stable;
+    background-color: #fbfbfb;
+    transition: background-color 200ms ease;
+  }
+
+  html.dark {
+    background-color: #050505;
   }
 
   h1, h2, h3, h4 {
@@ -85,14 +92,44 @@
   }
 }
 
-/* Hide native pointer on desktop fine-pointer devices only when custom water-drop cursor is active */
+/* Zero-shift scroll lock for fullscreen navigation and modals.
+   scrollbar-gutter: stable keeps the scrollbar track reserved on modern engines;
+   --scrollbar-comp compensates both flow and position:fixed layers if an engine still collapses it. */
+html.scroll-locked,
+html.scroll-locked body {
+  overflow: hidden;
+}
+
+html.scroll-locked body {
+  padding-right: var(--scrollbar-comp, 0px);
+}
+
+html.scroll-locked [data-fixed-shift] {
+  margin-right: var(--scrollbar-comp, 0px);
+}
+
+html.scroll-locked [data-fixed-pad] {
+  padding-right: var(--scrollbar-comp, 0px);
+}
+
+html.scroll-locked [data-fixed-inset] {
+  right: var(--scrollbar-comp, 0px);
+}
+
+html.modal-backdrop-open {
+  background-color: #3e3e40;
+}
+
+html.dark.modal-backdrop-open {
+  background-color: #08080a;
+}
+
+/* Hide native pointer on desktop fine-pointer devices only when custom water-drop cursor is actively visible */
 @media (pointer: fine) {
   html.custom-cursor-active,
   html.custom-cursor-active body,
   html.custom-cursor-active a,
-  html.custom-cursor-active button,
-  html.custom-cursor-active input,
-  html.custom-cursor-active textarea {
+  html.custom-cursor-active button {
     cursor: none !important;
   }
 }
@@ -259,11 +296,13 @@
 
   html {
     scroll-behavior: auto;
+    transition: none;
   }
 
   .rolling-line,
   .rolling-icon-primary,
-  .rolling-icon-clone {
+  .rolling-icon-clone,
+  .editorial-link::after {
     transition: none !important;
   }
 
@@ -282,5 +321,20 @@
   .rolling-clone,
   .rolling-icon-clone {
     display: none !important;
+  }
+}
+
+@media print {
+  [data-testid="ink-tray-canvas"],
+  [data-testid="custom-cursor"],
+  [data-testid="floating-burger"] {
+    display: none !important;
+  }
+
+  * {
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+    clip-path: none !important;
   }
 }

@@ -1,223 +1,143 @@
-export function SchematicVisual() {
+export function BarbaseSchematic() {
   return (
-    <div className="relative h-full w-full overflow-hidden bg-[#111215] text-[#F2F1EC] flex items-center justify-center p-6 sm:p-10">
+    <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-[#111215] p-5 text-[#F2F1EC] dark:bg-[#16161B] sm:p-8">
       <svg
-        viewBox="0 0 640 360"
+        viewBox="0 0 640 400"
         className="h-full w-full max-w-[600px]"
         role="img"
-        aria-label="Architectural topology schematic of Kinetix Gateway"
+        aria-label="Barbase Parser data pipeline: FoodRepo API v3 to Paginated Scraper to Barbase JSON Schema and Weekly Sync"
       >
         <defs>
-          <pattern id="kinetix-grid" width="32" height="32" patternUnits="userSpaceOnUse">
-            <path
-              d="M 32 0 L 0 0 0 32"
-              fill="none"
-              stroke="rgba(242,241,236,0.07)"
-              strokeWidth="1"
-            />
+          <pattern id="barbase-grid" width="32" height="32" patternUnits="userSpaceOnUse">
+            <path d="M 32 0 L 0 0 0 32" fill="none" stroke="rgba(242,241,236,0.06)" strokeWidth="1" />
           </pattern>
         </defs>
 
-        <rect width="640" height="360" fill="url(#kinetix-grid)" />
+        <rect width="640" height="400" fill="url(#barbase-grid)" />
 
-        {/* Routing conduits */}
-        <g stroke="#F2F0EA" strokeOpacity="0.65" strokeWidth="1.5" fill="none">
-          <path d="M 148 180 C 205 180, 210 105, 268 105" />
-          <path d="M 148 180 L 268 180" />
-          <path d="M 148 180 C 205 180, 210 255, 268 255" />
-          <path d="M 412 105 C 455 105, 455 140, 496 140" />
-          <path d="M 412 180 L 496 180" />
-          <path d="M 412 255 C 455 255, 455 220, 496 220" />
+        {/* Header tag */}
+        <text x="32" y="40" fill="rgba(242,241,236,0.55)" fontSize="11" fontFamily="JetBrains Mono, monospace">
+          SOLUTIONARYME / BARBASE-TOOLS · PR #11
+        </text>
+        <text x="608" y="40" textAnchor="end" fill="rgba(242,241,236,0.55)" fontSize="11" fontFamily="JetBrains Mono, monospace">
+          370,000+ PRODUCTS
+        </text>
+
+        {/* Flow connectors */}
+        <g stroke="#F2F0EA" strokeOpacity="0.6" strokeWidth="1.5" fill="none">
+          <path d="M 164 176 L 214 176" />
+          <path d="M 416 176 L 466 176" />
+          <path d="M 315 244 L 315 282" />
         </g>
 
-        {/* Ingress Node */}
+        {/* Stage 1: FoodRepo API */}
         <g>
           <rect
-            x="40"
-            y="144"
-            width="108"
-            height="72"
-            rx="6"
+            x="28"
+            y="112"
+            width="136"
+            height="128"
+            rx="8"
             fill="#181A1F"
             stroke="rgba(242,241,236,0.22)"
             strokeWidth="1"
           />
-          <text
-            x="94"
-            y="175"
-            textAnchor="middle"
-            fill="#F2F1EC"
-            fontSize="12"
-            fontFamily="JetBrains Mono, monospace"
-          >
-            Edge Ingress
+          <text x="96" y="148" textAnchor="middle" fill="#F2F1EC" fontSize="13" fontWeight="700" fontFamily="JetBrains Mono, monospace">
+            FoodRepo v3
           </text>
-          <text
-            x="94"
-            y="196"
-            textAnchor="middle"
-            fill="#9CA3AF"
-            fontSize="10"
-            fontFamily="JetBrains Mono, monospace"
-          >
-            22k sockets
+          <text x="96" y="174" textAnchor="middle" fill="#B5B4AE" fontSize="10.5" fontFamily="JetBrains Mono, monospace">
+            REST / JSON API
+          </text>
+          <text x="96" y="196" textAnchor="middle" fill="#8C8B85" fontSize="10" fontFamily="JetBrains Mono, monospace">
+            200 items / page
+          </text>
+          <text x="96" y="216" textAnchor="middle" fill="#8C8B85" fontSize="10" fontFamily="JetBrains Mono, monospace">
+            multilingual names
           </text>
         </g>
 
-        {/* Central Netty Policy Ring */}
+        {/* Stage 2: Python Scraper & Resilience */}
         <g>
           <rect
-            x="268"
-            y="76"
-            width="144"
-            height="58"
-            rx="6"
+            x="214"
+            y="98"
+            width="202"
+            height="146"
+            rx="8"
             fill="#181A1F"
             stroke="#F2F0EA"
-            strokeWidth="1.2"
+            strokeWidth="1.3"
           />
-          <text
-            x="340"
-            y="102"
-            textAnchor="middle"
-            fill="#F2F1EC"
-            fontSize="11.5"
-            fontFamily="JetBrains Mono, monospace"
-          >
-            Token Bucket
+          <text x="315" y="134" textAnchor="middle" fill="#F2F1EC" fontSize="13" fontWeight="700" fontFamily="JetBrains Mono, monospace">
+            Python Ingestor
           </text>
-          <text
-            x="340"
-            y="120"
-            textAnchor="middle"
-            fill="#D4D3CE"
-            fontSize="9.5"
-            fontFamily="JetBrains Mono, monospace"
-          >
-            Redis Lua Sync
+          <text x="315" y="160" textAnchor="middle" fill="#D4D3CE" fontSize="10.5" fontFamily="JetBrains Mono, monospace">
+            cloudscraper session
           </text>
-
-          <rect
-            x="268"
-            y="151"
-            width="144"
-            height="58"
-            rx="6"
-            fill="#181A1F"
-            stroke="rgba(242,241,236,0.24)"
-            strokeWidth="1"
-          />
-          <text
-            x="340"
-            y="177"
-            textAnchor="middle"
-            fill="#F2F1EC"
-            fontSize="11.5"
-            fontFamily="JetBrains Mono, monospace"
-          >
-            Netty Event Loop
+          <text x="315" y="182" textAnchor="middle" fill="#B5B4AE" fontSize="10" fontFamily="JetBrains Mono, monospace">
+            5× exponential backoff
           </text>
-          <text
-            x="340"
-            y="195"
-            textAnchor="middle"
-            fill="#9CA3AF"
-            fontSize="9.5"
-            fontFamily="JetBrains Mono, monospace"
-          >
-            Zero-Copy Proxy
+          <text x="315" y="204" textAnchor="middle" fill="#B5B4AE" fontSize="10" fontFamily="JetBrains Mono, monospace">
+            checkpoint every 100 pg
           </text>
-
-          <rect
-            x="268"
-            y="226"
-            width="144"
-            height="58"
-            rx="6"
-            fill="#181A1F"
-            stroke="rgba(242,241,236,0.24)"
-            strokeWidth="1"
-          />
-          <text
-            x="340"
-            y="252"
-            textAnchor="middle"
-            fill="#F2F1EC"
-            fontSize="11.5"
-            fontFamily="JetBrains Mono, monospace"
-          >
-            Canary Router
-          </text>
-          <text
-            x="340"
-            y="270"
-            textAnchor="middle"
-            fill="#9CA3AF"
-            fontSize="9.5"
-            fontFamily="JetBrains Mono, monospace"
-          >
-            JWT &amp; Circuit Breaker
+          <text x="315" y="226" textAnchor="middle" fill="#8C8B85" fontSize="10" fontFamily="JetBrains Mono, monospace">
+            lang → en fallback
           </text>
         </g>
 
-        {/* Downstream Services */}
+        {/* Stage 3: Barbase Schema */}
         <g>
           <rect
-            x="496"
+            x="466"
             y="112"
-            width="104"
-            height="136"
-            rx="6"
+            width="146"
+            height="128"
+            rx="8"
             fill="#181A1F"
-            stroke="rgba(242,241,236,0.2)"
+            stroke="rgba(242,241,236,0.22)"
             strokeWidth="1"
           />
-          <text
-            x="548"
-            y="156"
-            textAnchor="middle"
-            fill="#F2F1EC"
-            fontSize="11"
-            fontFamily="JetBrains Mono, monospace"
-          >
-            gRPC Mesh
+          <text x="539" y="148" textAnchor="middle" fill="#F2F1EC" fontSize="13" fontWeight="700" fontFamily="JetBrains Mono, monospace">
+            Barbase JSON
           </text>
-          <line
-            x1="516"
-            y1="176"
-            x2="580"
-            y2="176"
-            stroke="rgba(242,241,236,0.12)"
-            strokeWidth="1"
-          />
-          <text
-            x="548"
-            y="198"
-            textAnchor="middle"
-            fill="#D4D3CE"
-            fontSize="11"
-            fontFamily="JetBrains Mono, monospace"
-          >
-            3.8 ms p99
+          <text x="539" y="174" textAnchor="middle" fill="#B5B4AE" fontSize="10.5" fontFamily="JetBrains Mono, monospace">
+            barcode (EAN/GTIN)
           </text>
-          <text
-            x="548"
-            y="218"
-            textAnchor="middle"
-            fill="#9CA3AF"
-            fontSize="9.5"
-            fontFamily="JetBrains Mono, monospace"
-          >
-            0 dropped
+          <text x="539" y="196" textAnchor="middle" fill="#8C8B85" fontSize="10" fontFamily="JetBrains Mono, monospace">
+            normalized name
+          </text>
+          <text x="539" y="216" textAnchor="middle" fill="#8C8B85" fontSize="10" fontFamily="JetBrains Mono, monospace">
+            large image_links[]
           </text>
         </g>
 
-        {/* Subtle junction dots */}
-        <circle cx="148" cy="180" r="3" fill="#F2F0EA" />
-        <circle cx="268" cy="105" r="3" fill="#F2F0EA" />
-        <circle cx="268" cy="180" r="3" fill="#F2F0EA" />
-        <circle cx="268" cy="255" r="3" fill="#F2F0EA" />
-        <circle cx="496" cy="180" r="3" fill="#F2F0EA" />
+        {/* Bottom Schedule Bar */}
+        <g>
+          <rect
+            x="170"
+            y="282"
+            width="290"
+            height="64"
+            rx="8"
+            fill="#181A1F"
+            stroke="rgba(242,241,236,0.22)"
+            strokeWidth="1"
+          />
+          <text x="315" y="310" textAnchor="middle" fill="#F2F1EC" fontSize="11.5" fontWeight="700" fontFamily="JetBrains Mono, monospace">
+            Weekly Automated Sync
+          </text>
+          <text x="315" y="330" textAnchor="middle" fill="#9CA3AF" fontSize="10" fontFamily="JetBrains Mono, monospace">
+            370K+ indexed records · Zero manual work
+          </text>
+        </g>
+
+        {/* Junction dots */}
+        <circle cx="164" cy="176" r="3.5" fill="#F2F0EA" />
+        <circle cx="214" cy="176" r="3.5" fill="#F2F0EA" />
+        <circle cx="416" cy="176" r="3.5" fill="#F2F0EA" />
+        <circle cx="466" cy="176" r="3.5" fill="#F2F0EA" />
+        <circle cx="315" cy="244" r="3.5" fill="#F2F0EA" />
+        <circle cx="315" cy="282" r="3.5" fill="#F2F0EA" />
       </svg>
     </div>
   );

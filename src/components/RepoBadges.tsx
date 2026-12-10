@@ -10,27 +10,32 @@ function repoSlug(project: PortfolioProject): string | null {
 }
 
 const CACHE_PREFIX = 'gh-stars:';
-const LIVE_STARS = import.meta.env.VITE_LIVE_STARS !== 'false';
+const LIVE_STARS = (import.meta.env?.VITE_LIVE_STARS ?? 'true') !== 'false';
+
+function readCachedStars(slug: string | null): number | null {
+  if (!slug || typeof sessionStorage === 'undefined') return null;
+  try {
+    const cached = sessionStorage.getItem(CACHE_PREFIX + slug);
+    if (cached !== null) {
+      const parsed = Number(cached);
+      return Number.isFinite(parsed) ? parsed : null;
+    }
+  } catch {
+    /* storage unavailable */
+  }
+  return null;
+}
 
 /**
- * Star count: starts from the build-time snapshot and refreshes from the GitHub API once per session.
+ * Star count: starts from the session cache or build-time snapshot and refreshes from the GitHub API once per session.
  * Where the request is blocked (offline, rate limit, sandboxed preview) the snapshot stays.
  */
 function useGithubStars(project: PortfolioProject): number | null {
   const slug = repoSlug(project);
-  const [stars, setStars] = useState<number | null>(project.stars ?? null);
+  const [stars, setStars] = useState<number | null>(() => readCachedStars(slug) ?? project.stars ?? null);
 
   useEffect(() => {
-    if (!slug || !LIVE_STARS) return;
-    try {
-      const cached = sessionStorage.getItem(CACHE_PREFIX + slug);
-      if (cached !== null) {
-        setStars(Number(cached));
-        return;
-      }
-    } catch {
-      /* storage unavailable */
-    }
+    if (!slug || !LIVE_STARS || readCachedStars(slug) !== null) return;
     const controller = new AbortController();
     fetch(`https://api.github.com/repos/${slug}`, { signal: controller.signal })
       .then((res) => (res.ok ? res.json() : null))

@@ -3,29 +3,97 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://api.github.com; worker-src 'self' blob:;"
+    />
+    <script>
+      try {
+        var t = localStorage.getItem('pref-theme');
+        var d = t === 'dark' || (!t && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        if (d) document.documentElement.classList.add('dark');
+      } catch (e) {}
+    </script>
     <link
       rel="icon"
       type="image/svg+xml"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23111114'/%3E%3Crect x='1.5' y='1.5' width='61' height='61' rx='14.5' fill='none' stroke='%23ffffff' stroke-opacity='0.14' stroke-width='3'/%3E%3Cpath d='M32 16 18 48h6.4l2.9-7.2h9.4L39.6 48H46L32 16Zm-2.7 19.4L32 28.1l2.7 7.3h-5.4Z' fill='%23f4f4f5'/%3E%3C/svg%3E"
     />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#FBFBFB" />
+    <link rel="canonical" href="https://portfolio.alshyn.tech/" />
     <title>Alikhan Serik — Software &amp; Fullstack Java Engineer</title>
+    <meta name="author" content="Alikhan Serik" />
     <meta
       name="description"
-      content="Engineering portfolio of Alikhan Serik: Software Engineer and Fullstack Java Developer building resilient distributed systems, now growing into AI development."
+      content="Portfolio of Alikhan Serik: Software Engineer and Fullstack Java Developer building distributed backends, fullstack products, and applied ML pipelines."
     />
+    <meta property="og:site_name" content="Alikhan Serik" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://portfolio.alshyn.tech/" />
     <meta property="og:title" content="Alikhan Serik — Software &amp; Fullstack Java Engineer" />
     <meta
       property="og:description"
-      content="Engineering portfolio of Alikhan Serik: Software Engineer and Fullstack Java Developer building resilient distributed systems, now growing into AI development."
+      content="Portfolio of Alikhan Serik: Software Engineer and Fullstack Java Developer building distributed backends, fullstack products, and applied ML pipelines."
     />
-    <meta property="og:type" content="website" />
+    <meta property="og:image" content="https://portfolio.alshyn.tech/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Alikhan Serik — Software &amp; Fullstack Java Engineer" />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Alikhan Serik — Software &amp; Fullstack Java Engineer" />
+    <meta
+      name="twitter:description"
+      content="Portfolio of Alikhan Serik: Software Engineer and Fullstack Java Developer building distributed backends, fullstack products, and applied ML pipelines."
+    />
+    <meta name="twitter:image" content="https://portfolio.alshyn.tech/og.png" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,SOFT,WONK,wght@0,9..144,0..100,0..1,400..900;1,9..144,0..100,0..1,400..900&family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&family=Mona+Sans:ital,wdth,wght@0,75..125,400..900;1,75..125,400..900&display=swap"
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Manrope:wght@400;500;600;700&family=Mona+Sans:ital,wdth,wght@0,100..114,700..900;1,100..114,700..900&display=swap"
       rel="stylesheet"
     />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,SOFT,WONK,wght@0,144,28,1,900;1,144,28,1,900&text=Java%26products.&display=swap"
+      rel="stylesheet"
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Person",
+        "name": "Alikhan Serik",
+        "url": "https://portfolio.alshyn.tech/",
+        "image": "https://portfolio.alshyn.tech/og.png",
+        "jobTitle": "Software & Fullstack Java Engineer",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Astana",
+          "addressCountry": "KZ"
+        },
+        "alumniOf": {
+          "@type": "CollegeOrUniversity",
+          "name": "Astana IT University"
+        },
+        "sameAs": [
+          "https://github.com/alikhan-s",
+          "https://www.linkedin.com/in/alikhan-serik-a32531376"
+        ],
+        "knowsAbout": [
+          "Java",
+          "Spring Boot",
+          "Go",
+          "gRPC",
+          "PostgreSQL",
+          "Redis",
+          "React",
+          "TypeScript",
+          "Solidity",
+          "Python",
+          "Machine Learning"
+        ]
+      }
+    </script>
   </head>
   <body class="bg-[#FBFBFB] text-[#0A0A0A] dark:bg-[#050505] dark:text-[#F5F5F5] antialiased selection:bg-[#0A0A0A] selection:text-white dark:selection:bg-white dark:selection:text-black">
     <div id="root"></div>
