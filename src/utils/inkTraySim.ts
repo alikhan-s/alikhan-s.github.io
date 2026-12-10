@@ -10,7 +10,7 @@ export type InkTrayOp =
   | { kind: 'scroll'; delta: number };
 
 export type InkTrayRequest =
-  | { type: 'init' }
+  | { type: 'init'; cols?: number; rows?: number }
   | { type: 'frame'; dt: number; step: boolean; ops: InkTrayOp[]; buffer: ArrayBuffer };
 
 export type InkTrayResponse =

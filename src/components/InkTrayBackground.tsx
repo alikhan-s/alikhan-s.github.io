@@ -10,6 +10,9 @@ import InkTrayWorker from '../utils/inkTrayWorker?worker';
 import { isTouchDevice } from '../utils/device';
 
 const USE_INK_WORKER = (import.meta.env?.VITE_INK_WORKER ?? 'true') !== 'false';
+const MOBILE_GRID = { cols: 96, rows: 60 } as const;
+const TOUCH_RENDER_SCALE = 0.75;
+const TOUCH_FRAME_MS = 1000 / 35;
 
 export interface InkTrayBackgroundProps {
   darkMode: boolean;
@@ -256,10 +259,12 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
 
   useEffect(() => {
     darkModeRef.current = darkMode;
+    wakeRef.current();
   }, [darkMode]);
 
   useEffect(() => {
     motionRef.current = motionEnabled;
+    wakeRef.current();
   }, [motionEnabled]);
 
   useEffect(() => {
@@ -269,6 +274,7 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
 
   useEffect(() => {
     inZoneRef.current = true;
+    wakeRef.current();
     if (page === 'not-found' || !isTouchDevice() || typeof IntersectionObserver === 'undefined') return;
     const targets = ['top', 'connect']
       .map((id) => document.getElementById(id))
@@ -281,6 +287,7 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
         else visible.delete(entry.target);
       }
       inZoneRef.current = visible.size > 0;
+      if (inZoneRef.current) wakeRef.current();
     });
     targets.forEach((el) => io.observe(el));
     return () => io.disconnect();
@@ -293,6 +300,7 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
     const isSoftwareGl = detectSoftwareWebGL();
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const touchDevice = isTouchDevice();
+    const renderScale = touchDevice ? TOUCH_RENDER_SCALE : 1;
     const isLive = () =>
       enabledRef.current && !reducedMotion && motionRef.current && (!touchDevice || inZoneRef.current);
     let needsRender = true;
@@ -308,9 +316,11 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
 
     let viewW = Math.max(container.clientWidth || window.innerWidth, 1);
     let viewH = Math.max(container.clientHeight || window.innerHeight, 1);
-    canvas.width = viewW;
-    canvas.height = viewH;
-    gl.viewport(0, 0, viewW, viewH);
+    let bufW = Math.max(1, Math.round(viewW * renderScale));
+    let bufH = Math.max(1, Math.round(viewH * renderScale));
+    canvas.width = bufW;
+    canvas.height = bufH;
+    gl.viewport(0, 0, bufW, bufH);
 
     canvas.style.display = 'block';
     canvas.style.width = '100%';
@@ -371,6 +381,7 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
     };
 
     const handleClick = (event: MouseEvent) => {
+      if (!isLive()) return;
       if (event.target instanceof Element && event.target.closest('a, button, input, textarea, [data-no-ink]')) {
         return;
       }
@@ -391,13 +402,18 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
     const handleResize = () => {
       const w = Math.max(container.clientWidth || window.innerWidth, 1);
       const h = Math.max(container.clientHeight || window.innerHeight, 1);
-      if (w === viewW && h === viewH) return;
+      const nextBufW = Math.max(1, Math.round(w * renderScale));
+      const nextBufH = Math.max(1, Math.round(h * renderScale));
+      if (w === viewW && h === viewH && nextBufW === bufW && nextBufH === bufH) return;
       viewW = w;
       viewH = h;
-      canvas.width = w;
-      canvas.height = h;
-      gl.viewport(0, 0, w, h);
+      bufW = nextBufW;
+      bufH = nextBufH;
+      canvas.width = bufW;
+      canvas.height = bufH;
+      gl.viewport(0, 0, bufW, bufH);
       needsRender = true;
+      wakeRef.current();
     };
 
     let contextLost = false;
@@ -414,6 +430,7 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
         texDirty = false;
       }
       needsRender = true;
+      wakeRef.current();
     };
 
     let frameId = 0;
@@ -445,16 +462,24 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
     }
 
     let sleeping = false;
+    let lastDrawTime = 0;
     const tick = () => {
       if (disposed) return;
-      if (!enabledRef.current) {
+      if (!enabledRef.current || document.hidden) {
         sleeping = true;
         needsRender = true;
-        smoothDark = darkModeRef.current ? 1 : 0;
+        if (!enabledRef.current) {
+          smoothDark = darkModeRef.current ? 1 : 0;
+        }
         return;
       }
 
       const now = performance.now();
+      if (touchDevice && !needsRender && lastDrawTime > 0 && now - lastDrawTime < TOUCH_FRAME_MS) {
+        frameId = window.requestAnimationFrame(tick);
+        return;
+      }
+
       const elapsedSec = (now - lastTime) / 1000;
       const simDt = Math.min(Math.max(elapsedSec, 0.008), 0.042);
       const themeDt = Math.min(elapsedSec, 0.35);
@@ -489,11 +514,17 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
           texDirty = false;
         }
         gl.uniform2f(glRes.uTexSize, texCols || 1, texRows || 1);
-        gl.uniform2f(glRes.uResolution, viewW, viewH);
+        gl.uniform2f(glRes.uResolution, bufW, bufH);
         gl.uniform1f(glRes.uTime, elapsed);
         gl.uniform1f(glRes.uDark, smoothDark);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         needsRender = false;
+        lastDrawTime = now;
+      }
+
+      if (!isAnimated && !needsRender && smoothDark === targetDark) {
+        sleeping = true;
+        return;
       }
 
       if (isSoftwareGl) {
@@ -504,9 +535,10 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
     };
 
     wakeRef.current = () => {
-      if (!sleeping || disposed) return;
+      if (!started || !sleeping || disposed || document.hidden || !enabledRef.current) return;
       sleeping = false;
       lastTime = performance.now();
+      lastDrawTime = 0;
       tick();
     };
 
@@ -550,9 +582,15 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
       texDirty = true;
       needsRender = true;
       spareBuffer = previous.buffer as ArrayBuffer;
+      wakeRef.current();
     };
 
     let readyTimer = 0;
+    const initConfig = touchDevice ? MOBILE_GRID : undefined;
+    const initPayload: InkTrayRequest = initConfig
+      ? { type: 'init', cols: initConfig.cols, rows: initConfig.rows }
+      : { type: 'init' };
+
     const useMainThread = () => {
       window.clearTimeout(readyTimer);
       if (worker) {
@@ -560,9 +598,9 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
         worker = null;
       }
       if (fallbackFluid || disposed) return;
-      fallbackFluid = new InkTrayFluid();
+      fallbackFluid = new InkTrayFluid(initConfig);
       if (!spareBuffer && currentData) spareBuffer = new ArrayBuffer(currentData.byteLength);
-      receive(handleInkTrayRequest(fallbackFluid, { type: 'init' }));
+      receive(handleInkTrayRequest(fallbackFluid, initPayload));
     };
 
     function sendToSim(req: InkTrayRequest, transfer: Transferable[] = []) {
@@ -574,10 +612,17 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
       }
     }
 
+    const handleVisibilityChange = () => {
+      if (!document.hidden && enabledRef.current) {
+        wakeRef.current();
+      }
+    };
+
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
     window.addEventListener('click', handleClick);
     window.addEventListener('scroll', handleScroll, { passive: true });
     window.addEventListener('resize', handleResize);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
     canvas.addEventListener('webglcontextlost', handleContextLost);
     canvas.addEventListener('webglcontextrestored', handleContextRestored);
 
@@ -594,7 +639,7 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
         readyTimer = window.setTimeout(() => {
           if (!started) useMainThread();
         }, 8000);
-        sendToSim({ type: 'init' });
+        sendToSim(initPayload);
       } catch {
         useMainThread();
       }
@@ -610,6 +655,7 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
       window.removeEventListener('click', handleClick);
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('resize', handleResize);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
       canvas.removeEventListener('webglcontextlost', handleContextLost);
       canvas.removeEventListener('webglcontextrestored', handleContextRestored);
 
