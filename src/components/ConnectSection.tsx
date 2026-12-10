@@ -157,12 +157,12 @@ export function ConnectSection({ profile, motionEnabled, inkEnabled, onToggleInk
 
   return (
     <section
-      id="connect"
       ref={ref}
       aria-labelledby="connect-heading"
       className="relative z-10 flex min-h-[100svh] flex-col bg-[#FBFBFB]/90 dark:bg-[#050505]/90"
     >
       <div className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col justify-center px-6 pt-24 pb-10 lg:px-8">
+        <div id="connect" className="scroll-mt-4 sm:scroll-mt-6">
         <h2
           ref={headingRef}
           onPointerMove={motionEnabled ? trackHeading : undefined}
@@ -185,13 +185,13 @@ export function ConnectSection({ profile, motionEnabled, inkEnabled, onToggleInk
         </h2>
 
         <div className="mt-14 grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-14">
-          <SmokeReveal motionEnabled={motionEnabled} className="lg:col-span-4">
+          <SmokeReveal motionEnabled={motionEnabled} offset={['start 1', 'start 0.9']} className="lg:col-span-4">
             <p className="text-[15px] leading-relaxed text-[#4A4A47] dark:text-[#A9A8A3]">
               Open to Java, backend, and fullstack software engineering roles in Astana or remote.
             </p>
           </SmokeReveal>
 
-          <SmokeReveal motionEnabled={motionEnabled} className="lg:col-span-8">
+          <SmokeReveal motionEnabled={motionEnabled} offset={['start 1', 'start 0.9']} className="lg:col-span-8">
             <Channel
               label="Email"
               value={profile.email}
@@ -224,6 +224,7 @@ export function ConnectSection({ profile, motionEnabled, inkEnabled, onToggleInk
               />
             )}
           </SmokeReveal>
+        </div>
         </div>
       </div>
 
