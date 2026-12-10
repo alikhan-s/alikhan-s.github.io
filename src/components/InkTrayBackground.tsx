@@ -290,7 +290,7 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const touchDevice = isTouchDevice();
     const isLive = () =>
-      enabledRef.current && !reducedMotion && (touchDevice ? inZoneRef.current : motionRef.current);
+      enabledRef.current && !reducedMotion && motionRef.current && (!touchDevice || inZoneRef.current);
     let needsRender = true;
 
     const canvas = document.createElement('canvas');
