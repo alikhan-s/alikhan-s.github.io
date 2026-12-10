@@ -39,7 +39,7 @@ function getInitialMotionEnabled(): boolean {
     // Ignore storage restriction.
   }
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-  return !isTouchDevice() && !reduced;
+  return !reduced;
 }
 
 function DisciplineRibbonFallback({ disciplines }: { disciplines: string[] }) {

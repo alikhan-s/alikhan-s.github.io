@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { InkTrayFluid } from './inkTrayFluid';
+import { handleInkTrayRequest } from './inkTraySim';
 
 test('InkTrayFluid blooms gradually over multiple frames as a slicing ribbon and evaporates cleanly', () => {
   const fluid = new InkTrayFluid({ cols: 48, rows: 32 });
@@ -84,4 +85,26 @@ test('InkTrayFluid auto-spawns frequent ambient slicing blooms with zero cursor 
     if (bytes[i] > 18) nonZeroR += 1;
   }
   assert.ok(nonZeroR > 35, `packed texture should contain rich spontaneous ink ribbons, got ${nonZeroR}`);
+});
+
+test('handleInkTrayRequest supports configurable mobile 96x60 fluid grid', () => {
+  const fluid = new InkTrayFluid({ cols: 96, rows: 60 });
+  const initRes = handleInkTrayRequest(fluid, { type: 'init', cols: 96, rows: 60 });
+  assert.equal(initRes.type, 'ready');
+  if (initRes.type !== 'ready') throw new Error('expected ready response');
+  assert.equal(initRes.cols, 96);
+  assert.equal(initRes.rows, 60);
+  assert.equal(initRes.buffer.byteLength, 96 * 60 * 4);
+
+  const frameRes = handleInkTrayRequest(fluid, {
+    type: 'frame',
+    dt: 1 / 35,
+    step: true,
+    ops: [],
+    buffer: new ArrayBuffer(96 * 60 * 4),
+  });
+  assert.equal(frameRes.type, 'frame');
+  assert.equal(frameRes.buffer.byteLength, 96 * 60 * 4);
+  const bytes = new Uint8Array(frameRes.buffer);
+  assert.equal(bytes[3], 255);
 });

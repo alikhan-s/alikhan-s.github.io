@@ -5,9 +5,16 @@ import { InkTrayFluid } from './inkTrayFluid';
 import { handleInkTrayRequest, type InkTrayRequest } from './inkTraySim';
 
 const scope = self as unknown as DedicatedWorkerGlobalScope;
-const fluid = new InkTrayFluid();
+let fluid: InkTrayFluid | null = null;
 
 scope.onmessage = (event: MessageEvent<InkTrayRequest>) => {
-  const res = handleInkTrayRequest(fluid, event.data);
+  const req = event.data;
+  if (req.type === 'init') {
+    const cfg = req.cols && req.rows ? { cols: req.cols, rows: req.rows } : undefined;
+    fluid = new InkTrayFluid(cfg);
+  } else if (!fluid) {
+    fluid = new InkTrayFluid();
+  }
+  const res = handleInkTrayRequest(fluid, req);
   scope.postMessage(res, [res.buffer]);
 };
