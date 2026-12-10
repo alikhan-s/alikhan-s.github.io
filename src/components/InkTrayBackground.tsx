@@ -367,7 +367,7 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
     };
 
     const handleClick = (event: MouseEvent) => {
-      if (event.target instanceof Element && event.target.closest('a, button, input, textarea')) {
+      if (event.target instanceof Element && event.target.closest('a, button, input, textarea, [data-no-ink]')) {
         return;
       }
       const uvX = clamp01(event.clientX / viewW);

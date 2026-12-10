@@ -4,6 +4,7 @@ import type { PortfolioProject } from '../shared/portfolioData';
 import { subscribeScrollProgress } from '../utils/scrollProgress';
 import { RepoBadges } from './RepoBadges';
 import { RollingText } from './RollingText';
+import { BarbaseSchematic } from './SchematicVisual';
 import { SmokeReveal, SmokeText } from './SmokeReveal';
 
 interface ProjectsSectionProps {
@@ -12,8 +13,12 @@ interface ProjectsSectionProps {
   onSelectCaseStudy: (project: PortfolioProject) => void;
 }
 
-/** Typographic cover for projects without a screenshot: title, stack and category on an ink field. */
+/** Visual cover when a project uses an architectural schematic or typographic card. */
 export function ProjectCover({ project }: { project: PortfolioProject }) {
+  if (project.schematicId === 'barbase-parser') {
+    return <BarbaseSchematic />;
+  }
+
   return (
     <div className="relative flex h-full w-full flex-col justify-between overflow-hidden bg-[#111111] p-6 text-[#F2F0EA] dark:bg-[#F2F0EA] dark:text-[#111111] sm:p-8">
       <div
@@ -44,7 +49,6 @@ interface ProjectRevealProps {
   onOpen: () => void;
 }
 
-/** One project: the frame opens out of a smaller window and the copy condenses from smoke, following scroll both ways. */
 function ProjectReveal({ project, index, total, motionEnabled, onOpen }: ProjectRevealProps) {
   const ref = useRef<HTMLElement | null>(null);
   const btnRef = useRef<HTMLButtonElement | null>(null);
@@ -61,27 +65,24 @@ function ProjectReveal({ project, index, total, motionEnabled, onOpen }: Project
     if (!article || !btn || !media) return;
 
     const apply = (p: number) => {
-      const inset = (1 - p) * 14;
-      const blur = p >= 0.7 ? 0 : (1 - p / 0.7) * 10;
-      const opacity = p >= 0.5 ? 1 : 0.15 + (p / 0.5) * 0.85;
-      const scale = 1.2 - 0.2 * p;
+      const inset = (1 - p) * 10;
+      const opacity = p >= 0.45 ? 1 : 0.25 + (p / 0.45) * 0.75;
+      const scale = 1.08 - 0.08 * p;
 
       btn.style.willChange = p > 0 && p < 1 ? 'clip-path' : '';
       btn.style.clipPath =
         p >= 1
           ? ''
           : `inset(${inset.toFixed(2)}% ${inset.toFixed(2)}% ${inset.toFixed(2)}% ${inset.toFixed(2)}% round 12px)`;
-      btn.style.filter = blur <= 0.05 ? 'none' : `blur(${blur.toFixed(2)}px)`;
       btn.style.opacity = opacity === 1 ? '1' : opacity.toFixed(3);
       media.style.transform = scale === 1 ? '' : `scale(${scale.toFixed(4)})`;
     };
 
-    const unsubscribe = subscribeScrollProgress(article, ['start 0.95', 'start 0.3'], apply);
+    const unsubscribe = subscribeScrollProgress(article, ['start 0.96', 'start 0.42'], apply);
     return () => {
       unsubscribe();
       btn.style.willChange = '';
       btn.style.clipPath = '';
-      btn.style.filter = '';
       btn.style.opacity = '';
       media.style.transform = '';
     };
@@ -94,8 +95,8 @@ function ProjectReveal({ project, index, total, motionEnabled, onOpen }: Project
         type="button"
         onClick={onOpen}
         aria-label={`Inspect ${project.title} case study`}
-        style={motionEnabled ? { opacity: 0.15 } : undefined}
-        className={`group relative block aspect-[16/10] w-full overflow-hidden rounded-xl bg-[#E9E6DD] text-left dark:bg-[#141418] lg:col-span-7 ${
+        style={motionEnabled ? { opacity: 0.25 } : undefined}
+        className={`group relative block aspect-[16/10] w-full overflow-hidden rounded-xl border border-[#0A0A0A]/10 bg-[#E9E6DD] text-left dark:border-[#F5F5F5]/10 dark:bg-[#141418] lg:col-span-7 ${
           flip ? 'lg:order-2' : ''
         }`}
       >
@@ -104,6 +105,10 @@ function ProjectReveal({ project, index, total, motionEnabled, onOpen }: Project
             <img
               src={project.imageUrl}
               alt={project.imageAlt}
+              width={1280}
+              height={800}
+              loading="lazy"
+              decoding="async"
               referrerPolicy="no-referrer"
               onError={() => setImageFailed(true)}
               className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
@@ -112,7 +117,7 @@ function ProjectReveal({ project, index, total, motionEnabled, onOpen }: Project
             <ProjectCover project={project} />
           )}
         </div>
-        <span className="pointer-events-none absolute bottom-4 right-4 inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-black opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
+        <span className="pointer-events-none absolute bottom-4 right-4 inline-flex h-11 w-11 items-center justify-center rounded-full bg-white/90 text-black opacity-0 shadow-md transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100">
           <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
         </span>
       </button>
@@ -140,16 +145,16 @@ function ProjectReveal({ project, index, total, motionEnabled, onOpen }: Project
         </SmokeReveal>
 
         {project.metrics.length > 0 && (
-        <SmokeReveal motionEnabled={motionEnabled}>
-          <div className="mt-7 grid grid-cols-3 gap-4 border-t border-[#111111]/10 pt-5 dark:border-[#F2F0EA]/10">
-            {project.metrics.map((metric) => (
-              <div key={metric.label}>
-                <p className="font-mono text-lg font-medium tabular-nums text-[#111111] dark:text-[#F2F0EA]">{metric.value}</p>
-                <p className="mt-0.5 text-xs text-[#575754] dark:text-[#9C9B95]">{metric.label}</p>
-              </div>
-            ))}
-          </div>
-        </SmokeReveal>
+          <SmokeReveal motionEnabled={motionEnabled}>
+            <div className="mt-7 grid grid-cols-3 gap-4 border-t border-[#111111]/10 pt-5 dark:border-[#F2F0EA]/10">
+              {project.metrics.map((metric) => (
+                <div key={metric.label}>
+                  <p className="font-mono text-lg font-medium tabular-nums text-[#111111] dark:text-[#F2F0EA]">{metric.value}</p>
+                  <p className="mt-0.5 text-xs text-[#575754] dark:text-[#9C9B95]">{metric.label}</p>
+                </div>
+              ))}
+            </div>
+          </SmokeReveal>
         )}
 
         <SmokeReveal motionEnabled={motionEnabled}>
@@ -179,7 +184,7 @@ export function ProjectsSection({ projects, motionEnabled, onSelectCaseStudy }: 
     <section
       id="projects"
       aria-labelledby="projects-heading"
-      className="relative z-10 scroll-mt-0 border-t border-[#0A0A0A]/10 bg-[#FBFBFB]/86 pt-24 pb-10 dark:border-[#F5F5F5]/10 dark:bg-[#050505]/86 sm:pt-28 lg:pt-32"
+      className="relative z-10 scroll-mt-0 border-t border-[#0A0A0A]/10 bg-[#FBFBFB]/90 pt-24 pb-10 dark:border-[#F5F5F5]/10 dark:bg-[#050505]/90 sm:pt-28 lg:pt-32"
     >
       <div className="mx-auto max-w-[1200px] px-6 lg:px-8">
         <div className="flex items-baseline justify-between gap-6 border-b border-[#0A0A0A]/10 pb-6 dark:border-[#F5F5F5]/10">

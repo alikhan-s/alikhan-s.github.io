@@ -49,7 +49,7 @@ export function CustomCursor({ enabled }: CustomCursorProps) {
 
   useEffect(() => {
     const root = document.documentElement;
-    if (active) {
+    if (active && visible) {
       root.classList.add('custom-cursor-active');
     } else {
       root.classList.remove('custom-cursor-active');
@@ -57,7 +57,7 @@ export function CustomCursor({ enabled }: CustomCursorProps) {
     return () => {
       root.classList.remove('custom-cursor-active');
     };
-  }, [active]);
+  }, [active, visible]);
 
   useEffect(() => {
     if (!active) {

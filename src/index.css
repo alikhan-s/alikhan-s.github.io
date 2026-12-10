@@ -85,14 +85,12 @@
   }
 }
 
-/* Hide native pointer on desktop fine-pointer devices only when custom water-drop cursor is active */
+/* Hide native pointer on desktop fine-pointer devices only when custom water-drop cursor is actively visible */
 @media (pointer: fine) {
   html.custom-cursor-active,
   html.custom-cursor-active body,
   html.custom-cursor-active a,
-  html.custom-cursor-active button,
-  html.custom-cursor-active input,
-  html.custom-cursor-active textarea {
+  html.custom-cursor-active button {
     cursor: none !important;
   }
 }
@@ -263,7 +261,8 @@
 
   .rolling-line,
   .rolling-icon-primary,
-  .rolling-icon-clone {
+  .rolling-icon-clone,
+  .editorial-link::after {
     transition: none !important;
   }
 
@@ -282,5 +281,20 @@
   .rolling-clone,
   .rolling-icon-clone {
     display: none !important;
+  }
+}
+
+@media print {
+  [data-testid="ink-tray-canvas"],
+  [data-testid="custom-cursor"],
+  [data-testid="floating-burger"] {
+    display: none !important;
+  }
+
+  * {
+    opacity: 1 !important;
+    filter: none !important;
+    transform: none !important;
+    clip-path: none !important;
   }
 }

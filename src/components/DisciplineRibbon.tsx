@@ -6,33 +6,26 @@ interface DisciplineRibbonProps {
   motionEnabled: boolean;
 }
 
-/** Auto drift in px per second. */
-const DRIFT = 46;
-/** How fast a fling eases back into the drift (per second); lower coasts longer. */
+const DRIFT = 42;
 const SETTLE = 1.15;
-/** Movement under this many px counts as a tap, which pauses or resumes the row. */
 const TAP_SLOP = 6;
 const MAX_FLING = 5000;
-/** A paused row starts drifting again on its own after this long without being touched. */
 const RESUME_AFTER_MS = 3000;
 
-/** The tool's original logo; plain black marks follow the ink colour so they read on both themes. */
+/** Tool badge pairing the brand SVG mark with a readable monospace label. */
 function ToolLogo({ name }: { name: string }) {
   const logo = TECH_LOGOS[name];
   if (!logo) return null;
   return (
-    <span
-      title={name}
-      className="flex shrink-0 items-center justify-center px-6 text-[#1F1F1F] dark:text-[#E6E6E6] sm:px-9"
-    >
+    <span className="mx-2 inline-flex shrink-0 items-center gap-2.5 rounded-full border border-[#111111]/12 bg-[#FBFBFB]/75 px-4 py-2 text-[#1F1F1F] dark:border-[#F2F0EA]/14 dark:bg-[#141418]/75 dark:text-[#E6E6E6]">
       <svg
         viewBox={logo.vb}
         aria-hidden="true"
         focusable="false"
-        className="h-11 w-11 sm:h-14 sm:w-14"
-        // Static markup generated from the icon packages, never user input.
+        className="h-5 w-5 shrink-0 sm:h-6 sm:w-6"
         dangerouslySetInnerHTML={{ __html: logo.svg }}
       />
+      <span className="font-mono text-xs font-medium tracking-tight whitespace-nowrap sm:text-[13px]">{name}</span>
     </span>
   );
 }
@@ -49,18 +42,10 @@ const RibbonTrack = memo(function RibbonTrack({ words }: { words: string[] }) {
 
 interface RibbonRowProps {
   words: string[];
-  /** +1 drifts right, -1 drifts left. */
   direction: 1 | -1;
   motionEnabled: boolean;
 }
 
-/**
- * One row of tools. It drifts on its own; a tap pauses it (it resumes by itself after 3 s, or on
- * another tap), a drag moves it by hand,
- * and letting go mid-drag flings it, after which it coasts back into the drift.
- * The loop writes the transform straight to the DOM (no React renders per frame) and sleeps
- * while the row is off screen or the tab is hidden.
- */
 function RibbonRow({ words, direction, motionEnabled }: RibbonRowProps) {
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const trackRef = useRef<HTMLDivElement | null>(null);
@@ -82,9 +67,12 @@ function RibbonRow({ words, direction, motionEnabled }: RibbonRowProps) {
     resumeTimer: 0,
   });
   const motionRef = useRef(motionEnabled);
-  motionRef.current = motionEnabled;
-  /** Restarts the frame loop after it went to sleep (row idle, off screen or tab hidden). */
   const wakeRef = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    motionRef.current = motionEnabled;
+    wakeRef.current();
+  }, [motionEnabled]);
 
   useEffect(() => {
     const s = state.current;
@@ -94,7 +82,6 @@ function RibbonRow({ words, direction, motionEnabled }: RibbonRowProps) {
     if (!track || !copy || !viewport) return;
 
     const apply = () => {
-      // Keep x inside one copy's width so the two copies loop without a seam.
       const w = s.width;
       s.x = ((s.x % w) + w) % w - w;
       track.style.transform = `translate3d(${s.x}px,0,0)`;
@@ -111,7 +98,6 @@ function RibbonRow({ words, direction, motionEnabled }: RibbonRowProps) {
         s.x += s.v * dt;
         apply();
       }
-      // Sleep only once the row has come to rest and is meant to stay there.
       const idle = !s.dragging && s.v === 0 && target === 0;
       if (s.visible && !document.hidden && !idle) s.raf = requestAnimationFrame(frame);
       else s.lastT = 0;
@@ -157,15 +143,9 @@ function RibbonRow({ words, direction, motionEnabled }: RibbonRowProps) {
     };
   }, [direction]);
 
-  // Turning motion on or off eases the drift in or out.
-  useEffect(() => {
-    wakeRef.current();
-  }, [motionEnabled]);
-
   const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
     if (event.button !== 0) return;
     const s = state.current;
-    // Touching the row holds off the automatic resume until the hand lets go.
     window.clearTimeout(s.resumeTimer);
     s.dragging = true;
     s.pointerId = event.pointerId;
@@ -194,11 +174,9 @@ function RibbonRow({ words, direction, motionEnabled }: RibbonRowProps) {
     if (!s.dragging || event.pointerId !== s.pointerId) return;
     s.dragging = false;
     if (!cancelled && s.moved < TAP_SLOP) {
-      // Tap: the press already froze the row; pausing keeps it still, resuming eases back into the drift.
       s.paused = !s.paused;
       s.v = 0;
     } else {
-      // Fling: velocity over the last ~100 ms of the drag.
       const now = event.timeStamp;
       const recent = s.samples.filter((p) => now - p.t < 100);
       const first = recent[0] ?? s.samples[0];
@@ -219,12 +197,12 @@ function RibbonRow({ words, direction, motionEnabled }: RibbonRowProps) {
   return (
     <div
       ref={viewportRef}
+      aria-hidden="true"
+      data-no-ink="true"
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={(e) => endDrag(e, false)}
       onPointerCancel={(e) => endDrag(e, true)}
-      // A tap or drag on the ribbon controls the ribbon only, without dropping ink behind it.
-      onClick={(e) => e.stopPropagation()}
       className="touch-pan-y select-none overflow-hidden py-1.5"
     >
       <div ref={trackRef} aria-hidden="true" className="flex w-max will-change-transform">
@@ -239,17 +217,21 @@ function RibbonRow({ words, direction, motionEnabled }: RibbonRowProps) {
   );
 }
 
-/** Two rows of tool logos drifting in opposite directions; tap to pause a row for a moment, drag or fling to spin it. */
+/** Two rows of labeled technology badges drifting in opposite directions. */
 export function DisciplineRibbon({ disciplines, motionEnabled }: DisciplineRibbonProps) {
   const half = Math.floor(disciplines.length / 2);
   const rows = [disciplines.slice(0, half), disciplines.slice(half)];
 
   return (
-    <div
-      role="group"
-      aria-label={`Tech stack: ${disciplines.join(', ')}`}
-      className="relative z-10 flex flex-col gap-2.5 border-y border-[#111111]/10 bg-[#ECE9E0]/92 py-8 dark:border-[#F2F0EA]/10 dark:bg-[#0D0D11]/92 sm:py-10"
+    <section
+      aria-label="Technologies and tools"
+      className="relative z-10 flex flex-col gap-2 border-y border-[#111111]/10 bg-[#ECE9E0]/92 py-7 dark:border-[#F2F0EA]/10 dark:bg-[#0D0D11]/92 sm:py-9"
     >
+      <ul className="sr-only">
+        {disciplines.map((item) => (
+          <li key={item}>{item}</li>
+        ))}
+      </ul>
       {rows.map((row, rowIndex) => (
         <RibbonRow
           key={rowIndex}
@@ -258,6 +240,8 @@ export function DisciplineRibbon({ disciplines, motionEnabled }: DisciplineRibbo
           motionEnabled={motionEnabled}
         />
       ))}
-    </div>
+    </section>
   );
 }
+
+export default DisciplineRibbon;
