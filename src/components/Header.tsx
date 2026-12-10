@@ -1,6 +1,6 @@
 import { ArrowUpRight, Droplets, FileText, Menu, Moon, Sparkles, Sun, X } from 'lucide-react';
 import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import type { SectionId } from '../router';
 import { useDialogFocus } from '../utils/focusTrap';
 import { RollingText } from './RollingText';
@@ -26,7 +26,23 @@ export const NAV_LINKS: { label: string; section: SectionId; href: string }[] = 
   { label: 'Contact', section: 'connect', href: '/#connect' },
 ];
 
+const EASE_IN_OUT = [0.76, 0, 0.24, 1] as const;
 const EASE_OUT_EXPO = [0.16, 1, 0.3, 1] as const;
+
+interface MenuOrigin {
+  x: number;
+  y: number;
+}
+
+function menuRadius(origin: MenuOrigin) {
+  if (typeof window === 'undefined') return 2000;
+  return (
+    Math.hypot(
+      Math.max(origin.x, window.innerWidth - origin.x),
+      Math.max(origin.y, window.innerHeight - origin.y),
+    ) + 40
+  );
+}
 
 export function Header({
   brandName,
@@ -42,6 +58,7 @@ export function Header({
 }: HeaderProps) {
   const [pastHero, setPastHero] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuOrigin, setMenuOrigin] = useState<MenuOrigin>({ x: 0, y: 0 });
   const expandedNavRef = useRef<HTMLDialogElement | null>(null);
 
   const { scrollYProgress } = useScroll();
@@ -84,11 +101,20 @@ export function Header({
     };
   }, [menuOpen]);
 
-  const handleNavClick = (event: React.MouseEvent<HTMLAnchorElement>, section?: SectionId) => {
+  const toggleMenu = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    setMenuOrigin({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+    setMenuOpen((prev) => !prev);
+  };
+
+  const handleNavClick = (event: ReactMouseEvent<HTMLAnchorElement>, section?: SectionId) => {
     event.preventDefault();
     setMenuOpen(false);
     onNavigateSection(section);
   };
+
+  const radius = menuRadius(menuOrigin);
+  const circleAt = `at ${menuOrigin.x}px ${menuOrigin.y}px`;
 
   return (
     <>
@@ -165,7 +191,7 @@ export function Header({
 
             <button
               type="button"
-              onClick={() => setMenuOpen((prev) => !prev)}
+              onClick={toggleMenu}
               aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={menuOpen}
               aria-controls="expanded-nav"
@@ -184,26 +210,22 @@ export function Header({
             key="floating-burger"
             type="button"
             data-testid="floating-burger"
-            initial={motionEnabled ? { opacity: 0, scale: 0.85 } : false}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={motionEnabled ? { opacity: 0, scale: 0.85 } : undefined}
-            transition={{ duration: 0.2, ease: EASE_OUT_EXPO }}
-            onClick={() => setMenuOpen((prev) => !prev)}
+            initial={motionEnabled ? { opacity: 0, scale: 0.85, filter: 'blur(6px)' } : false}
+            animate={{ opacity: 1, scale: 1, filter: 'blur(0px)', transitionEnd: { filter: 'none' } }}
+            exit={motionEnabled ? { opacity: 0, scale: 0.85, filter: 'blur(6px)' } : undefined}
+            transition={{ duration: 0.25, ease: EASE_OUT_EXPO }}
+            onClick={toggleMenu}
             aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={menuOpen}
             aria-controls="expanded-nav"
-            className={`fixed right-5 top-5 z-50 inline-flex h-12 w-12 items-center justify-center rounded-full shadow-lg transition-[background-color,color,transform] duration-200 hover:scale-105 sm:right-7 sm:top-6 ${
-              menuOpen
-                ? 'bg-[#F5F5F5] text-[#0A0A0A] dark:bg-[#0A0A0A] dark:text-[#F5F5F5]'
-                : 'bg-[#111111] text-[#F4F2EC] dark:bg-[#F2F0EA] dark:text-[#09090B]'
-            }`}
+            className="fixed right-5 top-5 z-50 inline-flex h-12 w-12 items-center justify-center rounded-full bg-[#111111] text-[#F4F2EC] shadow-lg transition-[background-color,color,transform] duration-300 hover:scale-105 dark:bg-[#F2F0EA] dark:text-[#09090B] sm:right-7 sm:top-6"
           >
             {menuOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Menu className="h-5 w-5" aria-hidden="true" />}
           </motion.button>
         )}
       </AnimatePresence>
 
-      {/* Full-screen menu with keyboard focus trap */}
+      {/* Full-screen menu: circular clip-path expands from the button, links condense out of smoke */}
       <AnimatePresence>
         {menuOpen && (
           <motion.dialog
@@ -214,11 +236,18 @@ export function Header({
             aria-modal="true"
             aria-label="Navigation"
             tabIndex={-1}
-            initial={motionEnabled ? { opacity: 0 } : false}
-            animate={{ opacity: 1 }}
-            exit={motionEnabled ? { opacity: 0 } : undefined}
-            transition={{ duration: 0.25, ease: EASE_OUT_EXPO }}
-            className="fixed inset-0 z-40 m-0 flex h-full max-h-none w-full max-w-none flex-col border-0 bg-[#0A0A0A] p-0 text-[#F5F5F5] dark:bg-[#F5F5F5] dark:text-[#0A0A0A]"
+            initial={motionEnabled ? { clipPath: `circle(0px ${circleAt})` } : false}
+            animate={{ clipPath: `circle(${radius}px ${circleAt})` }}
+            exit={
+              motionEnabled
+                ? {
+                    clipPath: `circle(0px ${circleAt})`,
+                    transition: { duration: 0.55, ease: EASE_IN_OUT, delay: 0.1 },
+                  }
+                : undefined
+            }
+            transition={{ duration: 0.8, ease: EASE_IN_OUT }}
+            className="fixed inset-0 z-40 m-0 flex h-full max-h-none w-full max-w-none flex-col border-0 bg-[#FBFBFB] p-0 text-[#0A0A0A] dark:bg-[#050505] dark:text-[#F5F5F5]"
           >
             <div className="mx-auto flex h-20 w-full max-w-[1200px] items-center px-6 lg:px-8">
               <a
@@ -234,7 +263,13 @@ export function Header({
             <nav aria-label="Expanded navigation" className="mx-auto flex w-full max-w-[1200px] flex-1 flex-col justify-center px-6 lg:px-8">
               <ul className="flex flex-col gap-3">
                 {NAV_LINKS.map((link, index) => (
-                  <li key={link.section}>
+                  <motion.li
+                    key={link.section}
+                    initial={motionEnabled ? { opacity: 0, filter: 'blur(18px)', x: 48 } : false}
+                    animate={{ opacity: 1, filter: 'blur(0px)', x: 0, transitionEnd: { filter: 'none' } }}
+                    exit={motionEnabled ? { opacity: 0, filter: 'blur(14px)', transition: { duration: 0.25 } } : undefined}
+                    transition={{ duration: 0.9, delay: 0.28 + index * 0.08, ease: EASE_OUT_EXPO }}
+                  >
                     <a
                       href={link.href}
                       onClick={(event) => handleNavClick(event, link.section)}
@@ -245,12 +280,18 @@ export function Header({
                         <RollingText text={link.label} hoverClassName="italic" />
                       </span>
                     </a>
-                  </li>
+                  </motion.li>
                 ))}
               </ul>
             </nav>
 
-            <div className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center gap-6 px-6 pb-9 text-xs font-bold lg:px-8">
+            <motion.div
+              initial={motionEnabled ? { opacity: 0, filter: 'blur(10px)' } : false}
+              animate={{ opacity: 1, filter: 'blur(0px)', transitionEnd: { filter: 'none' } }}
+              exit={motionEnabled ? { opacity: 0, transition: { duration: 0.2 } } : undefined}
+              transition={{ duration: 0.8, delay: 0.55, ease: EASE_OUT_EXPO }}
+              className="mx-auto flex w-full max-w-[1200px] flex-wrap items-center gap-6 px-6 pb-9 text-xs font-bold lg:px-8"
+            >
               {resumeUrl && (
                 <a
                   href={resumeUrl}
@@ -294,7 +335,7 @@ export function Header({
                   <RollingText text={`Background: ${inkEnabled ? 'On' : 'Off'}`} />
                 </button>
               )}
-            </div>
+            </motion.div>
           </motion.dialog>
         )}
       </AnimatePresence>
