@@ -112,19 +112,19 @@ export function Header({
 
   return (
     <>
-      {/* Scroll-linked reading progress hairline */}
+      {/* Scroll-linked reading progress hairline (inverts over ink) */}
       <motion.div
         aria-hidden="true"
         data-fixed-inset="true"
         style={{ scaleX: smoothProgress }}
-        className="pointer-events-none fixed left-0 right-0 top-0 z-50 h-[2px] origin-left bg-[#0A0A0A] dark:bg-[#F5F5F5]"
+        className="pointer-events-none fixed left-0 right-0 top-0 z-50 h-[2px] origin-left bg-white mix-blend-difference"
       />
 
-      {/* High-contrast translucent paper navbar */}
+      {/* Borderless hero navbar: wordmark + links + controls inverting cleanly over ink */}
       <header
         data-testid="hero-navbar"
         data-past-hero={pastHero ? 'true' : 'false'}
-        className={`relative z-30 border-b border-[#0A0A0A]/8 bg-[#FBFBFB]/80 text-[#0A0A0A] backdrop-blur-md transition-all duration-300 ease-out select-none dark:border-[#F5F5F5]/10 dark:bg-[#050505]/80 dark:text-[#F5F5F5] ${
+        className={`relative z-30 select-none text-white mix-blend-difference transition-all duration-300 ease-out ${
           pastHero ? 'pointer-events-none -translate-y-3 opacity-0' : 'translate-y-0 opacity-100'
         }`}
       >
@@ -132,31 +132,31 @@ export function Header({
           <a
             href="/"
             onClick={(event) => handleNavClick(event)}
-            className="group shrink-0 justify-self-start whitespace-nowrap font-wide-black text-[20px] font-black tracking-[-0.02em]"
+            className="group shrink-0 justify-self-start whitespace-nowrap font-wide-black text-[20px] font-black tracking-[-0.02em] text-white"
           >
-            <RollingText text={brandName} hoverClassName="italic font-wide-black" />
+            <RollingText text={brandName} hoverClassName="italic font-wide-black text-white" />
           </a>
 
-          <nav aria-label="Primary" className="hidden items-center gap-8 text-sm font-bold md:flex">
+          <nav aria-label="Primary" className="hidden items-center gap-8 text-sm font-bold text-white md:flex">
             {NAV_LINKS.map((link) => (
               <a
                 key={link.section}
                 href={link.href}
                 onClick={(event) => handleNavClick(event, link.section)}
-                className="group editorial-link inline-flex shrink-0 items-center whitespace-nowrap py-1"
+                className="group editorial-link inline-flex shrink-0 items-center whitespace-nowrap py-1 text-white"
               >
                 <RollingText text={link.label} hoverClassName="italic" />
               </a>
             ))}
           </nav>
 
-          <div className="flex items-center justify-self-end gap-5 text-xs font-extrabold">
+          <div className="flex items-center justify-self-end gap-5 text-xs font-extrabold text-white">
             {resumeUrl && (
               <a
                 href={resumeUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group hidden min-h-[36px] items-center gap-1 whitespace-nowrap rounded-full border border-[#0A0A0A]/25 px-3.5 py-1.5 transition-colors hover:border-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-[#FBFBFB] dark:border-[#F5F5F5]/25 dark:hover:border-[#F5F5F5] dark:hover:bg-[#F5F5F5] dark:hover:text-[#050505] md:inline-flex"
+                className="group hidden min-h-[36px] items-center gap-1 whitespace-nowrap rounded-full border border-white/70 px-3.5 py-1.5 text-white transition-colors hover:border-white hover:bg-white hover:text-black md:inline-flex"
               >
                 <FileText className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Resume</span>
@@ -190,7 +190,7 @@ export function Header({
               aria-label={menuOpen ? 'Close navigation menu' : 'Open navigation menu'}
               aria-expanded={menuOpen}
               aria-controls="expanded-nav"
-              className="inline-flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-[#0A0A0A]/30 bg-transparent transition-colors duration-200 hover:border-[#0A0A0A] hover:bg-[#0A0A0A] hover:text-[#FBFBFB] dark:border-[#F5F5F5]/30 dark:hover:border-[#F5F5F5] dark:hover:bg-[#F5F5F5] dark:hover:text-[#050505] md:hidden"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-white bg-transparent text-white transition-colors duration-200 hover:bg-white hover:text-black md:hidden"
             >
               <Menu className="h-5 w-5" aria-hidden="true" />
             </button>

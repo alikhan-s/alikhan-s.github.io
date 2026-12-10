@@ -124,9 +124,13 @@ const FRAGMENT_SHADER = /* glsl */ `
     vec3 fluid = sampleFluidSmooth(distortedUv);
     float ink = fluid.r;
 
-    float outerHalo = smoothstep(0.025, 0.62, ink);
-    float innerBlackCore = smoothstep(0.46, 0.72, ink);
-    float inkOpacity = clamp(pow(outerHalo, 1.35) * 0.52 + innerBlackCore * 0.52, 0.0, 0.992);
+    // Keep a delicate outer watercolor wash (<= 0.16 opacity, >= 68% text contrast),
+    // then snap crisply across the 0.50 inversion threshold into a dense ink body so
+    // mix-blend-difference text flips sharply black <-> white instead of fading into mid-gray.
+    float outerWash = pow(smoothstep(0.03, 0.38, ink), 1.3) * 0.16;
+    float crispEdge = smoothstep(0.37, 0.425, ink) * 0.72;
+    float deepCore = smoothstep(0.425, 0.68, ink) * 0.12;
+    float inkOpacity = clamp(outerWash + crispEdge + deepCore, 0.0, 0.992);
 
     float fiber = (fbm2(p * 18.0) - 0.5) * 0.008 * inkOpacity;
     float fineGrain = (hash21(vUv * uResolution * 0.55) - 0.5) * 0.012;
