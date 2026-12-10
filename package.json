@@ -6,25 +6,25 @@
   "description": "Portfolio of Alikhan Serik, Software & Fullstack Java Engineer",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && tsx scripts/prerender.mjs",
     "preview": "vite preview",
-    "lint": "tsc --noEmit",
-    "test": "tsx --test src/utils/dropletPhysics.test.ts src/utils/inkTrayFluid.test.ts"
+    "typecheck": "tsc --noEmit",
+    "lint": "oxlint --deny-warnings src && tsc --noEmit",
+    "test": "tsx --test src/utils/dropletPhysics.test.ts src/utils/inkTrayFluid.test.ts src/router.test.ts src/shared/portfolioData.test.ts"
   },
   "dependencies": {
     "lucide-react": "^0.546.0",
     "motion": "^12.43.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "three": "^0.187.0"
+    "react-dom": "^19.3.1"
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^22.20.7",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
-    "@types/three": "^0.187.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "oxlint": "^1.97.0",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",

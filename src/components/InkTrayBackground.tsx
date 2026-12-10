@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import * as THREE from 'three';
 import { InkTrayFluid } from '../utils/inkTrayFluid';
 import {
   handleInkTrayRequest,
@@ -7,19 +6,23 @@ import {
   type InkTrayRequest,
   type InkTrayResponse,
 } from '../utils/inkTraySim';
-import InkTrayWorker from '../utils/inkTrayWorker?worker&inline';
+import InkTrayWorker from '../utils/inkTrayWorker?worker';
 import { isTouchDevice } from '../utils/device';
 
 const USE_INK_WORKER = import.meta.env.VITE_INK_WORKER !== 'false';
 
-interface InkTrayBackgroundProps {
+export interface InkTrayBackgroundProps {
   darkMode: boolean;
   motionEnabled: boolean;
-  /** Current page: the hero / connect sections are looked up again after each page change. */
+  /** Current page key: the hero / connect sections are looked up again when view changes. */
   page: string;
   /** Visitor's background switch (offered on phones). Off: the tray is hidden and fully stopped. */
   enabled?: boolean;
 }
+
+const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
+const damp = (current: number, target: number, lambda: number, dt: number) =>
+  current + (target - current) * (1 - Math.exp(-lambda * dt));
 
 function detectSoftwareWebGL(): boolean {
   try {
@@ -37,15 +40,16 @@ function detectSoftwareWebGL(): boolean {
 }
 
 const VERTEX_SHADER = /* glsl */ `
+  attribute vec2 aPos;
   varying vec2 vUv;
   void main() {
-    vUv = uv;
-    gl_Position = vec4(position.xy, 0.0, 1.0);
+    vUv = aPos * 0.5 + 0.5;
+    gl_Position = vec4(aPos, 0.0, 1.0);
   }
 `;
 
-// High-craft darkroom sumi-ink watercolor tray shader with smooth 5-tap filtering,
-// organic paper-fiber edge modulation, and archival cotton grain.
+// High-craft darkroom sumi-ink watercolor tray shader with smooth 13-tap Gaussian filtering,
+// organic paper-fiber edge modulation, and monochrome darkroom film grain.
 const FRAGMENT_SHADER = /* glsl */ `
   precision highp float;
 
@@ -80,7 +84,6 @@ const FRAGMENT_SHADER = /* glsl */ `
     return n;
   }
 
-  // Wide 13-tap Gaussian reconstruction kernel so fluid plumes look 100% creamy & photographic
   vec3 sampleFluidSmooth(vec2 uv) {
     vec2 px = 1.0 / uTexSize;
     vec3 c = texture2D(uFluidTex, uv).rgb * 0.22;
@@ -103,8 +106,6 @@ const FRAGMENT_SHADER = /* glsl */ `
     float aspect = uResolution.x / max(uResolution.y, 1.0);
     vec2 p = vUv * vec2(aspect, 1.0);
 
-    // Multi-scale analytic fluid domain warp: sweeps and distorts ink shadows dramatically
-    // across the entire viewport with infinite optical smoothness (zero grid artifacts)
     vec2 warpSeed = vec2(
       fbm2(p * 1.85 + vec2(uTime * 0.085, -uTime * 0.055)),
       fbm2(p * 1.85 + vec2(-uTime * 0.065, uTime * 0.075) + vec2(5.2, 1.7))
@@ -123,22 +124,16 @@ const FRAGMENT_SHADER = /* glsl */ `
     vec3 fluid = sampleFluidSmooth(distortedUv);
     float ink = fluid.r;
 
-    // Pure achromatic sumi-ink optical density:
-    // Inner ~40% of each cluster forms a solid pitch-black heart, while the outer ~60%
-    // feathers smoothly from charcoal through translucent smoke to clean paper
     float outerHalo = smoothstep(0.025, 0.62, ink);
     float innerBlackCore = smoothstep(0.46, 0.72, ink);
     float inkOpacity = clamp(pow(outerHalo, 1.35) * 0.52 + innerBlackCore * 0.52, 0.0, 0.992);
 
-    // Ultra-fine purely monochrome darkroom film grain (R=G=B strictly)
     float fiber = (fbm2(p * 18.0) - 0.5) * 0.008 * inkOpacity;
     float fineGrain = (hash21(vUv * uResolution * 0.55) - 0.5) * 0.012;
 
-    // Light Paper Mode: spotless neutral white (#FBFBFB) -> pure pitch-black (#030303) cores
     float lightLum = mix(0.985, 0.012, inkOpacity) + fiber + fineGrain;
     vec3 lightCol = vec3(clamp(lightLum, 0.0, 1.0));
 
-    // Dark Ink Mode: deep pure black (#050505) -> luminous pure white (#F7F7F7) cores
     float darkLum = mix(0.02, 0.965, inkOpacity) + fiber + fineGrain * 0.8;
     vec3 darkCol = vec3(clamp(darkLum, 0.0, 1.0));
 
@@ -147,28 +142,130 @@ const FRAGMENT_SHADER = /* glsl */ `
   }
 `;
 
+interface GlResources {
+  program: WebGLProgram;
+  vs: WebGLShader;
+  fs: WebGLShader;
+  vbo: WebGLBuffer;
+  tex: WebGLTexture;
+  uTexSize: WebGLUniformLocation | null;
+  uResolution: WebGLUniformLocation | null;
+  uTime: WebGLUniformLocation | null;
+  uDark: WebGLUniformLocation | null;
+}
+
+function compileProgram(gl: WebGLRenderingContext): GlResources | null {
+  const compile = (type: number, src: string) => {
+    const shader = gl.createShader(type);
+    if (!shader) return null;
+    gl.shaderSource(shader, src);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      gl.deleteShader(shader);
+      return null;
+    }
+    return shader;
+  };
+
+  const vs = compile(gl.VERTEX_SHADER, VERTEX_SHADER);
+  const fs = compile(gl.FRAGMENT_SHADER, FRAGMENT_SHADER);
+  if (!vs || !fs) {
+    if (vs) gl.deleteShader(vs);
+    if (fs) gl.deleteShader(fs);
+    return null;
+  }
+
+  const program = gl.createProgram();
+  if (!program) {
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    return null;
+  }
+  gl.attachShader(program, vs);
+  gl.attachShader(program, fs);
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    gl.deleteProgram(program);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    return null;
+  }
+
+  const vbo = gl.createBuffer();
+  const tex = gl.createTexture();
+  if (!vbo || !tex) {
+    if (vbo) gl.deleteBuffer(vbo);
+    if (tex) gl.deleteTexture(tex);
+    gl.deleteProgram(program);
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    return null;
+  }
+
+  const useProg = gl['useProgram'].bind(gl);
+  useProg(program);
+  gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  const aPos = gl.getAttribLocation(program, 'aPos');
+  gl.enableVertexAttribArray(aPos);
+  gl.vertexAttribPointer(aPos, 2, gl.FLOAT, false, 0, 0);
+
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+  gl.uniform1i(gl.getUniformLocation(program, 'uFluidTex'), 0);
+
+  return {
+    program,
+    vs,
+    fs,
+    vbo,
+    tex,
+    uTexSize: gl.getUniformLocation(program, 'uTexSize'),
+    uResolution: gl.getUniformLocation(program, 'uResolution'),
+    uTime: gl.getUniformLocation(program, 'uTime'),
+    uDark: gl.getUniformLocation(program, 'uDark'),
+  };
+}
+
+function disposeGlResources(gl: WebGLRenderingContext, res: GlResources | null) {
+  if (!res) return;
+  gl.deleteTexture(res.tex);
+  gl.deleteBuffer(res.vbo);
+  gl.deleteProgram(res.program);
+  gl.deleteShader(res.vs);
+  gl.deleteShader(res.fs);
+}
+
 export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = true }: InkTrayBackgroundProps) {
   const mountRef = useRef<HTMLDivElement | null>(null);
   const darkModeRef = useRef(darkMode);
   const motionRef = useRef(motionEnabled);
-  // On touch devices the tray only runs while the hero (#top) or "Let's Connect" (#connect) is on
-  // screen; elsewhere it holds its last frame and costs nothing.
   const inZoneRef = useRef(true);
-
-  darkModeRef.current = darkMode;
-  motionRef.current = motionEnabled;
   const enabledRef = useRef(enabled);
-  enabledRef.current = enabled;
-  /** Restarts the frame loop after the background was switched off. */
   const wakeRef = useRef<() => void>(() => {});
 
   useEffect(() => {
+    darkModeRef.current = darkMode;
+  }, [darkMode]);
+
+  useEffect(() => {
+    motionRef.current = motionEnabled;
+  }, [motionEnabled]);
+
+  useEffect(() => {
+    enabledRef.current = enabled;
     if (enabled) wakeRef.current();
   }, [enabled]);
 
   useEffect(() => {
     inZoneRef.current = true;
-    if (!isTouchDevice() || typeof IntersectionObserver === 'undefined') return;
+    if (page === 'not-found' || !isTouchDevice() || typeof IntersectionObserver === 'undefined') return;
     const targets = ['top', 'connect']
       .map((id) => document.getElementById(id))
       .filter((el): el is HTMLElement => el !== null);
@@ -192,79 +289,42 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
     const isSoftwareGl = detectSoftwareWebGL();
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const touchDevice = isTouchDevice();
-    // Desktop: the tray follows the Motion toggle, as before. Touch devices: only near hero / connect.
     const isLive = () =>
       enabledRef.current && !reducedMotion && (touchDevice ? inZoneRef.current : motionRef.current);
-    // A still tray is drawn only when something changed (resize, theme fade, a late frame).
     let needsRender = true;
 
-    let renderer: THREE.WebGLRenderer;
-    try {
-      renderer = new THREE.WebGLRenderer({
-        antialias: false,
-        alpha: false,
-        powerPreference: 'high-performance',
-      });
-    } catch {
-      return;
-    }
+    const canvas = document.createElement('canvas');
+    const gl2 = canvas.getContext('webgl2', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+    const gl: WebGLRenderingContext | WebGL2RenderingContext | null =
+      gl2 || canvas.getContext('webgl', { antialias: false, alpha: false, powerPreference: 'high-performance' });
+    if (!gl) return;
 
-    // The tray is soft ink on paper: one pixel per CSS pixel looks the same and costs up to 4x less
-    // GPU work on scaled displays than rendering at the full device pixel ratio.
-    const pixelRatio = 1;
-    renderer.outputColorSpace = THREE.SRGBColorSpace;
-    renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.0;
-    renderer.setPixelRatio(pixelRatio);
+    let glRes = compileProgram(gl);
+    if (!glRes) return;
 
-    // The tray is sized to the container (100vh = the large viewport on phones), not to
-    // window.innerHeight: mobile URL bars change innerHeight on every scroll, and resizing the
-    // WebGL drawing buffer each time reallocates it and stutters.
     let viewW = Math.max(container.clientWidth || window.innerWidth, 1);
     let viewH = Math.max(container.clientHeight || window.innerHeight, 1);
-    renderer.setSize(viewW, viewH);
+    canvas.width = viewW;
+    canvas.height = viewH;
+    gl.viewport(0, 0, viewW, viewH);
 
-    renderer.domElement.style.display = 'block';
-    renderer.domElement.style.width = '100%';
-    renderer.domElement.style.height = '100%';
-    renderer.domElement.setAttribute('data-testid', 'ink-tray-canvas');
+    canvas.style.display = 'block';
+    canvas.style.width = '100%';
+    canvas.style.height = '100%';
+    canvas.setAttribute('data-testid', 'ink-tray-canvas');
 
-    const scene = new THREE.Scene();
-    const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-
-    // The Navier-Stokes ink tray simulation runs in a Web Worker (same class, seed and
-    // parameters). Input is queued here and replayed in order before each step; the worker sends
-    // back the packed texture in one of two buffers that travel back and forth without copying.
     const pendingOps: InkTrayOp[] = [];
     let worker: Worker | null = null;
     let fallbackFluid: InkTrayFluid | null = null;
     let spareBuffer: ArrayBuffer | null = null;
+    let currentData: Uint8Array | null = null;
+    let texCols = 0;
+    let texRows = 0;
+    let texDirty = false;
     let simBusy = true;
     let owedSimTime = 0;
     let disposed = false;
 
-    const uniforms = {
-      uFluidTex: { value: null as THREE.DataTexture | null },
-      uTexSize: { value: new THREE.Vector2(1, 1) },
-      uResolution: { value: new THREE.Vector2(viewW, viewH) },
-      uTime: { value: 0 },
-      uDark: { value: darkModeRef.current ? 1 : 0 },
-    };
-    let fluidTex: THREE.DataTexture | null = null;
-
-    const quadGeo = new THREE.PlaneGeometry(2, 2);
-    const quadMat = new THREE.ShaderMaterial({
-      uniforms,
-      vertexShader: VERTEX_SHADER,
-      fragmentShader: FRAGMENT_SHADER,
-      depthTest: false,
-      depthWrite: false,
-    });
-    const quad = new THREE.Mesh(quadGeo, quadMat);
-    quad.frustumCulled = false;
-    scene.add(quad);
-
-    // Pointer stirring & scroll current tracking
     let hasPointer = false;
     let lastUvX = 0.5;
     let lastUvY = 0.5;
@@ -272,8 +332,8 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
     let smoothDark = darkModeRef.current ? 1 : 0;
 
     const handlePointerMove = (event: PointerEvent) => {
-      const uvX = THREE.MathUtils.clamp(event.clientX / viewW, 0, 1);
-      const uvY = THREE.MathUtils.clamp(1 - event.clientY / viewH, 0, 1);
+      const uvX = clamp01(event.clientX / viewW);
+      const uvY = clamp01(1 - event.clientY / viewH);
 
       if (!hasPointer) {
         hasPointer = true;
@@ -310,8 +370,8 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
       if (event.target instanceof Element && event.target.closest('a, button, input, textarea')) {
         return;
       }
-      const uvX = THREE.MathUtils.clamp(event.clientX / viewW, 0, 1);
-      const uvY = THREE.MathUtils.clamp(1 - event.clientY / viewH, 0, 1);
+      const uvX = clamp01(event.clientX / viewW);
+      const uvY = clamp01(1 - event.clientY / viewH);
       pendingOps.push({ kind: 'drop', x: uvX, y: uvY, radius: 0.082, strength: 1.05, tint: 0.42 });
     };
 
@@ -330,8 +390,9 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
       if (w === viewW && h === viewH) return;
       viewW = w;
       viewH = h;
-      renderer.setSize(w, h);
-      uniforms.uResolution.value.set(w, h);
+      canvas.width = w;
+      canvas.height = h;
+      gl.viewport(0, 0, w, h);
       needsRender = true;
     };
 
@@ -342,6 +403,12 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
     };
     const handleContextRestored = () => {
       contextLost = false;
+      glRes = compileProgram(gl);
+      if (glRes && currentData && texCols > 0 && texRows > 0) {
+        gl.bindTexture(gl.TEXTURE_2D, glRes.tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, texCols, texRows, 0, gl.RGBA, gl.UNSIGNED_BYTE, currentData);
+        texDirty = false;
+      }
       needsRender = true;
     };
 
@@ -351,20 +418,19 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
     let elapsed = 0;
 
     function afterDraw(cb: () => void) {
-      const gl = renderer.getContext() as WebGL2RenderingContext;
-      if (typeof gl.fenceSync === 'function') {
-        const sync = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
-        gl.flush();
+      if (gl2 && typeof gl2.fenceSync === 'function') {
+        const sync = gl2.fenceSync(gl2.SYNC_GPU_COMMANDS_COMPLETE, 0);
+        gl2.flush();
         const poll = () => {
           if (disposed) {
-            if (sync) gl.deleteSync(sync);
+            if (sync) gl2.deleteSync(sync);
             return;
           }
-          const state = sync ? gl.getSyncParameter(sync, gl.SYNC_STATUS) : gl.SIGNALED;
-          if (state === gl.UNSIGNALED) {
+          const state = sync ? gl2.getSyncParameter(sync, gl2.SYNC_STATUS) : gl2.SIGNALED;
+          if (state === gl2.UNSIGNALED) {
             frameId = window.setTimeout(poll, 5);
           } else {
-            if (sync) gl.deleteSync(sync);
+            if (sync) gl2.deleteSync(sync);
             frameId = window.setTimeout(cb, 80);
           }
         };
@@ -378,7 +444,6 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
     const tick = () => {
       if (disposed) return;
       if (!enabledRef.current) {
-        // Switched off: the canvas is hidden, so stop the loop until it is switched back on.
         sleeping = true;
         needsRender = true;
         smoothDark = darkModeRef.current ? 1 : 0;
@@ -395,8 +460,6 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
       if (isAnimated) {
         elapsed += simDt;
         owedSimTime += simDt;
-        // One step per frame while the worker keeps up; if it falls behind, the frames it missed
-        // are folded into the next step (same clamp as a slow frame on the main thread had).
         if (!simBusy && spareBuffer) {
           const dt = Math.min(Math.max(owedSimTime, 0.008), 0.042);
           owedSimTime = 0;
@@ -408,16 +471,24 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
 
       const targetDark = darkModeRef.current ? 1 : 0;
       const previousDark = smoothDark;
-      smoothDark = THREE.MathUtils.damp(smoothDark, targetDark, 16.0, themeDt);
+      smoothDark = damp(smoothDark, targetDark, 16.0, themeDt);
       if (Math.abs(targetDark - smoothDark) < 0.01) {
         smoothDark = targetDark;
       }
 
-      uniforms.uTime.value = elapsed;
-      uniforms.uDark.value = smoothDark;
-
-      if (!contextLost && (isAnimated || needsRender || smoothDark !== previousDark)) {
-        renderer.render(scene, camera);
+      if (!contextLost && glRes && (isAnimated || needsRender || smoothDark !== previousDark)) {
+        const useProg = gl['useProgram'].bind(gl);
+        useProg(glRes.program);
+        if (texDirty && currentData) {
+          gl.bindTexture(gl.TEXTURE_2D, glRes.tex);
+          gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, texCols, texRows, gl.RGBA, gl.UNSIGNED_BYTE, currentData);
+          texDirty = false;
+        }
+        gl.uniform2f(glRes.uTexSize, texCols || 1, texRows || 1);
+        gl.uniform2f(glRes.uResolution, viewW, viewH);
+        gl.uniform1f(glRes.uTime, elapsed);
+        gl.uniform1f(glRes.uDark, smoothDark);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         needsRender = false;
       }
 
@@ -437,29 +508,22 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
 
     const start = (cols: number, rows: number, data: Uint8Array) => {
       if (started) {
-        // The worker failed after it started and the main-thread copy took over: keep drawing.
-        if (fluidTex) {
-          fluidTex.image.data = data;
-          fluidTex.needsUpdate = true;
-          needsRender = true;
-        }
+        currentData = data;
+        texDirty = true;
+        needsRender = true;
         return;
       }
       started = true;
-      fluidTex = new THREE.DataTexture(data, cols, rows, THREE.RGBAFormat, THREE.UnsignedByteType);
-      fluidTex.minFilter = THREE.LinearFilter;
-      fluidTex.magFilter = THREE.LinearFilter;
-      fluidTex.wrapS = THREE.ClampToEdgeWrapping;
-      fluidTex.wrapT = THREE.ClampToEdgeWrapping;
-      fluidTex.needsUpdate = true;
-      uniforms.uFluidTex.value = fluidTex;
-      uniforms.uTexSize.value.set(cols, rows);
+      texCols = cols;
+      texRows = rows;
+      currentData = data;
+      if (glRes) {
+        gl.bindTexture(gl.TEXTURE_2D, glRes.tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, cols, rows, 0, gl.RGBA, gl.UNSIGNED_BYTE, data);
+      }
       spareBuffer = new ArrayBuffer(data.byteLength);
 
-      if (!isSoftwareGl) {
-        renderer.compile(scene, camera);
-      }
-      container.appendChild(renderer.domElement);
+      container.appendChild(canvas);
       handleResize();
       lastTime = performance.now();
       tick();
@@ -473,14 +537,13 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
         return;
       }
       simBusy = false;
-      if (!fluidTex) {
+      if (!currentData) {
         spareBuffer = res.buffer;
         return;
       }
-      // Swap: the fresh frame becomes the texture, the old texture buffer goes back to the sim.
-      const previous = fluidTex.image.data as Uint8Array;
-      fluidTex.image.data = new Uint8Array(res.buffer);
-      fluidTex.needsUpdate = true;
+      const previous = currentData;
+      currentData = new Uint8Array(res.buffer);
+      texDirty = true;
       needsRender = true;
       spareBuffer = previous.buffer as ArrayBuffer;
     };
@@ -494,7 +557,7 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
       }
       if (fallbackFluid || disposed) return;
       fallbackFluid = new InkTrayFluid();
-      if (!spareBuffer && fluidTex) spareBuffer = new ArrayBuffer((fluidTex.image.data as Uint8Array).byteLength);
+      if (!spareBuffer && currentData) spareBuffer = new ArrayBuffer(currentData.byteLength);
       receive(handleInkTrayRequest(fallbackFluid, { type: 'init' }));
     };
 
@@ -511,8 +574,8 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
     window.addEventListener('click', handleClick);
     window.addEventListener('scroll', handleScroll, { passive: true });
     window.addEventListener('resize', handleResize);
-    renderer.domElement.addEventListener('webglcontextlost', handleContextLost);
-    renderer.domElement.addEventListener('webglcontextrestored', handleContextRestored);
+    canvas.addEventListener('webglcontextlost', handleContextLost);
+    canvas.addEventListener('webglcontextrestored', handleContextRestored);
 
     if (!USE_INK_WORKER) {
       useMainThread();
@@ -524,8 +587,6 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
           event.preventDefault();
           useMainThread();
         };
-        // A worker blocked by a page policy may never answer: don't leave the tray blank for long.
-        // (Generous, because a busy main thread on a slow phone can delay the first reply.)
         readyTimer = window.setTimeout(() => {
           if (!started) useMainThread();
         }, 8000);
@@ -545,16 +606,14 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
       window.removeEventListener('click', handleClick);
       window.removeEventListener('scroll', handleScroll);
       window.removeEventListener('resize', handleResize);
-      renderer.domElement.removeEventListener('webglcontextlost', handleContextLost);
-      renderer.domElement.removeEventListener('webglcontextrestored', handleContextRestored);
+      canvas.removeEventListener('webglcontextlost', handleContextLost);
+      canvas.removeEventListener('webglcontextrestored', handleContextRestored);
 
-      quadGeo.dispose();
-      quadMat.dispose();
-      fluidTex?.dispose();
-      renderer.dispose();
+      disposeGlResources(gl, glRes);
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
 
-      if (renderer.domElement.parentNode === container) {
-        container.removeChild(renderer.domElement);
+      if (canvas.parentNode === container) {
+        container.removeChild(canvas);
       }
     };
   }, []);
@@ -568,3 +627,5 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
     />
   );
 }
+
+export default InkTrayBackground;
