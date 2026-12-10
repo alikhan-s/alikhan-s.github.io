@@ -9,7 +9,7 @@ import {
 import InkTrayWorker from '../utils/inkTrayWorker?worker';
 import { isTouchDevice } from '../utils/device';
 
-const USE_INK_WORKER = import.meta.env.VITE_INK_WORKER !== 'false';
+const USE_INK_WORKER = (import.meta.env?.VITE_INK_WORKER ?? 'true') !== 'false';
 
 export interface InkTrayBackgroundProps {
   darkMode: boolean;

@@ -10,7 +10,7 @@ function repoSlug(project: PortfolioProject): string | null {
 }
 
 const CACHE_PREFIX = 'gh-stars:';
-const LIVE_STARS = import.meta.env.VITE_LIVE_STARS !== 'false';
+const LIVE_STARS = (import.meta.env?.VITE_LIVE_STARS ?? 'true') !== 'false';
 
 function readCachedStars(slug: string | null): number | null {
   if (!slug || typeof sessionStorage === 'undefined') return null;
