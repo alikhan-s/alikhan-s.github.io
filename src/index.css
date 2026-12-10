@@ -12,6 +12,13 @@
     font-family: var(--font-sans);
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
+    scrollbar-gutter: stable;
+    background-color: #fbfbfb;
+    transition: background-color 200ms ease;
+  }
+
+  html.dark {
+    background-color: #050505;
   }
 
   h1, h2, h3, h4 {
@@ -83,6 +90,38 @@
   html.dark {
     scrollbar-color: rgb(245 245 245 / 0.26) transparent;
   }
+}
+
+/* Zero-shift scroll lock for fullscreen navigation and modals.
+   scrollbar-gutter: stable keeps the scrollbar track reserved on modern engines;
+   --scrollbar-comp compensates both flow and position:fixed layers if an engine still collapses it. */
+html.scroll-locked,
+html.scroll-locked body {
+  overflow: hidden;
+}
+
+html.scroll-locked body {
+  padding-right: var(--scrollbar-comp, 0px);
+}
+
+html.scroll-locked [data-fixed-shift] {
+  margin-right: var(--scrollbar-comp, 0px);
+}
+
+html.scroll-locked [data-fixed-pad] {
+  padding-right: var(--scrollbar-comp, 0px);
+}
+
+html.scroll-locked [data-fixed-inset] {
+  right: var(--scrollbar-comp, 0px);
+}
+
+html.modal-backdrop-open {
+  background-color: #3e3e40;
+}
+
+html.dark.modal-backdrop-open {
+  background-color: #08080a;
 }
 
 /* Hide native pointer on desktop fine-pointer devices only when custom water-drop cursor is actively visible */
@@ -257,6 +296,7 @@
 
   html {
     scroll-behavior: auto;
+    transition: none;
   }
 
   .rolling-line,

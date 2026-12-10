@@ -2,6 +2,7 @@ import { ArrowUpRight, Check, Link2, X } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { PortfolioProject } from '../shared/portfolioData';
 import { useDialogFocus } from '../utils/focusTrap';
+import { lockPageScroll } from '../utils/scrollLock';
 import { ProjectCover } from './ProjectsSection';
 import { RepoBadges } from './RepoBadges';
 import { RollingText } from './RollingText';
@@ -122,17 +123,7 @@ export function CaseStudyModal({ project: requested, onClose, onDiscuss, motionE
 
   useEffect(() => {
     if (!requested) return;
-    const previousOverflow = document.body.style.overflow;
-    const previousPaddingRight = document.body.style.paddingRight;
-    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
-    document.body.style.overflow = 'hidden';
-    if (scrollbarWidth > 0) {
-      document.body.style.paddingRight = `${scrollbarWidth}px`;
-    }
-    return () => {
-      document.body.style.overflow = previousOverflow;
-      document.body.style.paddingRight = previousPaddingRight;
-    };
+    return lockPageScroll({ dimBackdrop: true });
   }, [requested]);
 
   useEffect(() => {
@@ -185,7 +176,7 @@ export function CaseStudyModal({ project: requested, onClose, onDiscuss, motionE
         style={{ opacity: animated ? 0 : 1 }}
       />
 
-      <div ref={frameRef} className="relative z-10 w-full max-w-4xl">
+      <div ref={frameRef} data-fixed-shift="true" className="relative z-10 w-full max-w-4xl">
         <div ref={panelRef} style={{ opacity: animated ? 0 : 1 }}>
           <div className="relative max-h-[90vh] w-full overflow-y-auto rounded-2xl border border-[#111111]/15 bg-[#F4F2EC] text-[#111111] shadow-2xl dark:border-[#F2F0EA]/15 dark:bg-[#101015] dark:text-[#F2F0EA]">
             {/* Sticky modal header */}

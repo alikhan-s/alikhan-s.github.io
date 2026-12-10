@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint --deny-warnings src && tsc --noEmit",
-    "test": "tsx --test src/utils/dropletPhysics.test.ts src/utils/inkTrayFluid.test.ts src/router.test.ts src/shared/portfolioData.test.ts"
+    "test": "tsx --test src/utils/dropletPhysics.test.ts src/utils/inkTrayFluid.test.ts src/utils/scrollLock.test.ts src/router.test.ts src/shared/portfolioData.test.ts"
   },
   "dependencies": {
     "lucide-react": "^0.546.0",

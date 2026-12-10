@@ -3,6 +3,7 @@ import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react';
 import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent } from 'react';
 import type { SectionId } from '../router';
 import { useDialogFocus } from '../utils/focusTrap';
+import { lockPageScroll } from '../utils/scrollLock';
 import { RollingText } from './RollingText';
 
 interface HeaderProps {
@@ -83,20 +84,13 @@ export function Header({
 
   useEffect(() => {
     if (!menuOpen) return;
-    const previousOverflow = document.body.style.overflow;
-    const previousPaddingRight = document.body.style.paddingRight;
-    const scrollbarWidth = window.innerWidth - document.documentElement.clientWidth;
-    document.body.style.overflow = 'hidden';
-    if (scrollbarWidth > 0) {
-      document.body.style.paddingRight = `${scrollbarWidth}px`;
-    }
+    const unlockScroll = lockPageScroll();
     const handleKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setMenuOpen(false);
     };
     window.addEventListener('keydown', handleKey);
     return () => {
-      document.body.style.overflow = previousOverflow;
-      document.body.style.paddingRight = previousPaddingRight;
+      unlockScroll();
       window.removeEventListener('keydown', handleKey);
     };
   }, [menuOpen]);
@@ -121,6 +115,7 @@ export function Header({
       {/* Scroll-linked reading progress hairline */}
       <motion.div
         aria-hidden="true"
+        data-fixed-inset="true"
         style={{ scaleX: smoothProgress }}
         className="pointer-events-none fixed left-0 right-0 top-0 z-50 h-[2px] origin-left bg-[#0A0A0A] dark:bg-[#F5F5F5]"
       />
@@ -210,6 +205,7 @@ export function Header({
             key="floating-burger"
             type="button"
             data-testid="floating-burger"
+            data-fixed-shift="true"
             initial={motionEnabled ? { opacity: 0, scale: 0.85, filter: 'blur(6px)' } : false}
             animate={{ opacity: 1, scale: 1, filter: 'blur(0px)', transitionEnd: { filter: 'none' } }}
             exit={motionEnabled ? { opacity: 0, scale: 0.85, filter: 'blur(6px)' } : undefined}
@@ -233,6 +229,7 @@ export function Header({
             open
             key="expanded-nav"
             id="expanded-nav"
+            data-fixed-pad="true"
             aria-modal="true"
             aria-label="Navigation"
             tabIndex={-1}

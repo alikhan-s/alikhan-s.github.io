@@ -622,7 +622,8 @@ export function InkTrayBackground({ darkMode, motionEnabled, page, enabled = tru
     <div
       ref={mountRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-x-0 top-0 z-0 h-screen w-full overflow-hidden"
+      data-fixed-inset="true"
+      className="pointer-events-none fixed inset-x-0 top-0 z-0 h-screen overflow-hidden"
       style={enabled ? undefined : { display: 'none' }}
     />
   );
