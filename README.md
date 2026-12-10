@@ -4,6 +4,8 @@ Portfolio of Alikhan Serik, Software & Fullstack Java Engineer: <https://portfol
 
 Built with React 19, Vite, Tailwind CSS 4, and Motion, with static HTML pre-rendering at build time for the home page, each `/projects/:slug` case study, and `404.html`. The background is a raw WebGL sumi-ink fluid simulation running inside a Web Worker; case-study modals open with a lightweight GPU smoke reveal.
 
+![Screenshot](docs/screenshot.png)
+
 ## Run locally
 
 Requires Node.js 22 or newer.
