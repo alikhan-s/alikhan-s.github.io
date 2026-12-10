@@ -140,17 +140,17 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
     year: '2026',
     role: 'Backend engineering project',
     summary:
-      'Four-service Go platform (`doctor-s`, `appointment-s`, `notification-service`, `mock-gateway`) communicating over Protocol Buffer gRPC with isolated PostgreSQL databases, Redis cache-aside & rate limiting, and NATS async delivery.',
+      'Four-service Go platform (doctor-s, appointment-s, notification-service, mock-gateway) communicating over Protocol Buffer gRPC with isolated PostgreSQL databases, Redis cache-aside & rate limiting, and NATS async delivery.',
     challenge:
       'Layer Redis caching, per-IP sliding-window rate limiting, and reliable webhook retries onto Clean Architecture services without leaking infrastructure concerns into domain use cases.',
     architecture: [
-      'Decorator chain (`repository → core usecase → Redis cache → NATS events`) ensures cache updates only happen after PostgreSQL commits and NATS emits only after cache consistency.',
-      'Sliding-window gRPC UnaryServerInterceptor backed by Redis ZSETs (100 req/min default, failing open on Redis outages) plus synchronous `CheckDoctor` validation across services.',
-      'Worker pool (`WORKER_POOL_SIZE=3`) consuming NATS `appointments.status_updated` events with SHA-256 24-hour Redis idempotency, exponential backoff (`1s → 2s → 4s`), and structured `dead_letter` JSON logging.',
-      'Multi-stage distroless Docker Compose stack verified by 29 unit tests (`go test -race` across 9 suites using `miniredis`, `bufconn`, and `httptest`).',
+      'Decorator chain (repository → core usecase → Redis cache → NATS events) ensures cache updates only happen after PostgreSQL commits and NATS emits only after cache consistency.',
+      'Sliding-window gRPC UnaryServerInterceptor backed by Redis ZSETs (100 req/min default, failing open on Redis outages) plus synchronous CheckDoctor validation across services.',
+      'Worker pool (WORKER_POOL_SIZE=3) consuming NATS appointments.status_updated events with SHA-256 24-hour Redis idempotency, exponential backoff (1s → 2s → 4s), and structured dead_letter JSON logging.',
+      'Multi-stage distroless Docker Compose stack verified by 29 unit tests (go test -race across 9 suites using miniredis, bufconn, and httptest).',
     ],
     outcome:
-      'All 29 race-checked tests pass in CI (`go test -race`), and end-to-end Docker Compose runs prove automatic retry recovery against a mock gateway injecting 20% 503 failures.',
+      'All 29 race-checked tests pass in CI (go test -race), and end-to-end Docker Compose runs prove automatic retry recovery against a mock gateway injecting 20% 503 failures.',
     stack: ['Go', 'gRPC', 'Protobuf', 'PostgreSQL', 'NATS', 'Redis', 'Docker'],
     metrics: [
       { value: '4', label: 'Go Services', context: 'doctor-s, appointment-s, notification-service, mock-gateway' },
@@ -175,12 +175,12 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
     challenge:
       'Keep core AMM pools immutable while routing protocol fees to a UUPS-upgradeable treasury governed strictly by a timelocked DAO rather than an EOA admin key.',
     architecture: [
-      'Constant-product (`x · y = k`) AMM with ERC-721 LP position NFTs, flash swaps, CREATE2 pair factory, and inline Yul swap math cutting `getAmountOut` gas from 676 to 291 (−56.9%).',
-      'Overcollateralized lending market and ERC-4626 auto-compounding `YieldVault`, priced through `ChainlinkPriceOracle` staleness checks and indexed by a The Graph subgraph.',
-      'UUPS treasury (`TreasuryV1 → V2`) under `ProtocolTimelock` (2-day delay) and `ProtocolGovernor` (`ERC20Votes`, 1% proposal threshold, 4% quorum) with deployer EOA admin roles renounced.',
+      'Constant-product (x · y = k) AMM with ERC-721 LP position NFTs, flash swaps, CREATE2 pair factory, and inline Yul swap math cutting getAmountOut gas from 676 to 291 (−56.9%).',
+      'Overcollateralized lending market and ERC-4626 auto-compounding YieldVault, priced through ChainlinkPriceOracle staleness checks and indexed by a The Graph subgraph.',
+      'UUPS treasury (TreasuryV1 → V2) under ProtocolTimelock (2-day delay) and ProtocolGovernor (ERC20Votes, 1% proposal threshold, 4% quorum) with deployer EOA admin roles renounced.',
     ],
     outcome:
-      '10 contracts deployed and verified on Arbitrum Sepolia (`421614`); 231 Foundry tests (100% line & function coverage across 504 lines, 97.12% branches) and Slither 0.11.5 static analysis with 0 High/Medium findings.',
+      '10 contracts deployed and verified on Arbitrum Sepolia (421614); 231 Foundry tests (100% line & function coverage across 504 lines, 97.12% branches) and Slither 0.11.5 static analysis with 0 High/Medium findings.',
     stack: ['Solidity', 'Foundry', 'OpenZeppelin', 'Chainlink', 'The Graph', 'React', 'TypeScript', 'Wagmi'],
     metrics: [
       { value: '231', label: 'Foundry Tests', context: '100% line & function coverage (504/504 lines, 97.1% branches)' },
@@ -205,9 +205,9 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
     challenge:
       'Collect verifiable job data responsibly, prevent PII and text leakage, compare interpretable models against multilingual transformer embeddings under class imbalance (13.3% positives), and serve light inference without PyTorch.',
     architecture: [
-      'Polite Arbeitnow API collector with SHA-256 byte-for-byte manifests (`7,291 → 6,790` deduplicated postings), deterministic non-IT scope filter (`1,761` clean postings), and regex masking for `EMAIL`, `URL`, and `PHONE`.',
-      '5-fold stratified CV comparing a 22-feature structured RandomForest (`0.815` test macro-F1, `0.749` PR-AUC, 74% precision) against TF-IDF + Logistic Regression (`0.750`), frozen 384-d `intfloat/multilingual-e5-small` embeddings (`0.739`), and a stacked ensemble (`0.772` PR-AUC).',
-      'Lightweight Streamlit app and CLI predictor with feature/term attribution and automatic title-only fallback stack (`0.792` test macro-F1), backed by Data Card, Model Card, and 86 offline `pytest` tests in CI.',
+      'Polite Arbeitnow API collector with SHA-256 byte-for-byte manifests (7,291 → 6,790 deduplicated postings), deterministic non-IT scope filter (1,761 clean postings), and regex masking for EMAIL, URL, and PHONE.',
+      '5-fold stratified CV comparing a 22-feature structured RandomForest (0.815 test macro-F1, 0.749 PR-AUC, 74% precision) against TF-IDF + Logistic Regression (0.750), frozen 384-d intfloat/multilingual-e5-small embeddings (0.739), and a stacked ensemble (0.772 PR-AUC).',
+      'Lightweight Streamlit app and CLI predictor with feature/term attribution and automatic title-only fallback stack (0.792 test macro-F1), backed by Data Card, Model Card, and 86 offline pytest tests in CI.',
     ],
     outcome:
       'Selected structured RandomForest achieves 0.815 test macro-F1 and 74% precision for human-in-the-loop screening, running cleanly on Streamlit Cloud without heavy runtime dependencies.',
@@ -235,9 +235,9 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
     challenge:
       'Harden a dual-audience MERN app against price tampering, role escalation, oversized uploads, and brute-force auth while keeping customer checkout instant.',
     architecture: [
-      'Server-authoritative checkout (`backend/config/pricing.js`) discards client-supplied prices/totals, validates integer quantities (`1–50`) against MongoDB, and computes shipping and 15% tax server-side.',
-      'Hardened Express 5 API with `helmet`, strict `CLIENT_URL` CORS allowlist, 20 req/15 min auth rate limiting, hardcoded `role: "user"` on registration, and admin-only 2 MB Cloudinary image uploads.',
-      'React 19 + Vite 7 + Tailwind CSS + React Router v7 SPA backed by 16 documented REST routes and 18 integration security tests (`Jest + Supertest + mongodb-memory-server`).',
+      'Server-authoritative checkout (backend/config/pricing.js) discards client-supplied prices/totals, validates integer quantities (1–50) against MongoDB, and computes shipping and 15% tax server-side.',
+      'Hardened Express 5 API with helmet, strict CLIENT_URL CORS allowlist, 20 req/15 min auth rate limiting, hardcoded role: "user" on registration, and admin-only 2 MB Cloudinary image uploads.',
+      'React 19 + Vite 7 + Tailwind CSS + React Router v7 SPA backed by 16 documented REST routes and 18 integration security tests (Jest + Supertest + mongodb-memory-server).',
     ],
     outcome: 'Live demo deployed on Vercel with GitHub Actions CI running ESLint, Jest security tests, and Vite production builds (free-tier backend takes 10–15 s on cold start).',
     stack: ['React', 'Vite', 'Tailwind CSS', 'Node.js', 'Express', 'MongoDB', 'JWT'],
@@ -261,11 +261,11 @@ export const PORTFOLIO_PROJECTS: PortfolioProject[] = [
     year: '2025',
     role: 'Python developer at Solutionary Inc.',
     summary:
-      'Automated FoodRepo API v3 ingestion pipeline contributing to `solutionaryme/barbase-tools`, populating the Barbase barcode catalogue with more than 370,000 products, multilingual names, and image links.',
+      'Automated FoodRepo API v3 ingestion pipeline contributing to solutionaryme/barbase-tools, populating the Barbase barcode catalogue with more than 370,000 products, multilingual names, and image links.',
     challenge: 'Replace brittle manual scraping with a resilient, Cloudflare-tolerant ingestion pipeline that normalizes records into Barbase JSON and updates weekly.',
     architecture: [
-      'Paginated FoodRepo API v3 client (`200` items/page) using `cloudscraper` with 5-attempt exponential retry backoff, randomized pacing, and checkpoint backups every 100 pages.',
-      'Normalizes each item to the Barbase schema (`barcode`, multilingual `display_name_translations` with English fallback, large `image_links`) and ships via merged upstream PR #11.',
+      'Paginated FoodRepo API v3 client (200 items/page) using cloudscraper with 5-attempt exponential retry backoff, randomized pacing, and checkpoint backups every 100 pages.',
+      'Normalizes each item to the Barbase schema (barcode, multilingual display_name_translations with English fallback, large image_links) and ships via merged upstream PR #11.',
     ],
     outcome: 'More than 370,000 products ingested into Barbase with automated weekly incremental updates.',
     stack: ['Python', 'JavaScript', 'Web scraping'],
@@ -326,7 +326,7 @@ export const EXPERIENCE_TIMELINE: ExperienceItem[] = [
     organization: 'Solutionary Inc.',
     location: 'Astana',
     impact:
-      'Built a FoodRepo API v3 parser (`solutionaryme/barbase-tools`, PR #11) that filled the Barbase database with more than 370,000 products and barcodes, with 5-retry backoff, 100-page checkpoints, and automated weekly updates.',
+      'Built a FoodRepo API v3 parser (solutionaryme/barbase-tools, PR #11) that filled the Barbase database with more than 370,000 products and barcodes, with 5-retry backoff, 100-page checkpoints, and automated weekly updates.',
   },
 ];
 
